@@ -1,0 +1,13 @@
+{
+  "name": "antigravity-rhine-theme",
+  "version": "1.0.0",
+  "description": "Rhine Lab style startup splash animations and theme for Antigravity Desktop",
+  "private": false,
+  "scripts": {
+    "install-agy": "node scripts/install.mjs",
+    "uninstall-agy": "node scripts/uninstall.mjs",
+    "preview": "node scripts/preview-server.mjs",
+    "test": "node test/smoke.mjs"
+  },
+  "license": "MIT"
+}

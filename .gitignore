@@ -1,0 +1,7 @@
+state.json
+*.tmp
+*.bak
+*.orig
+node_modules/
+.DS_Store
+Thumbs.db
