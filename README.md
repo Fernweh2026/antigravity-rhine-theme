@@ -20,7 +20,7 @@
 ### 1. 双模式启动动画
 - **模式一：`access`（交互访问授权 · 默认）**
   - 六幕完整开机序列：黑幕 Antigravity 标识 → 过曝洗白 → 暖白 / 暗色液态玻璃档案底板 → 五步授权验证（含身份卡片与语音/音效）→ 环形准星 → `WELCOME TO [ANTIGRAVITY]` + 色散故障揭幕。
-  - 默认身份为 `RHINE LAB` / `0001` / 权限等级 `3`，可在应用内随时自定义；终幕语音提供 `原声 Welcome` / `静音（仅和声钟）` / `系统语音` 三档可选。
+  - 默认身份为 `RHINE LAB` / `0001` / 权限等级 `3`，可在应用内随时自定义；终幕语音提供 `原声 Welcome to Antigravity` / `静音（仅和声钟）` / `系统语音` 三档可选。
 - **模式二：`rhine`（莱茵终端开屏 · 4.5 秒）**
   - `REQUESTING ACCESS` 乱码解密 → `PERMISSION AUTHORIZED` → `WELCOME TO ANTIGRAVITY / INTERNAL TERMINAL` + 旋转开放细胞六边形徽记 + `LAB-01` 样本视窗 + 模块方格 (`GEM / MCP / SBX / CTX / AGT`) + 四种莱茵退场动画（`doors` 舱门 / `decode` 代码消散 / `glitch` 故障撕裂 / `iris` 六边形光圈）。
 - **托盘恢复 / 窗口切回动效**：支持从系统托盘或最小化恢复时播放 **莱茵终端开屏**，或选择轻量动效（链路扫描 / 六边形光圈 / 故障闪切 / 关闭）。

@@ -481,7 +481,7 @@
           '<div class="agyrp-row"><label for="agyrp-requireInteraction">授权步骤需点击确认</label><input id="agyrp-requireInteraction" type="checkbox"></div>' +
           '<div class="agyrp-row"><label for="agyrp-glass">液态玻璃透底</label><input id="agyrp-glass" type="checkbox"></div>' +
           '<div class="agyrp-row"><label for="agyrp-voice">真声语音播报</label><input id="agyrp-voice" type="checkbox"></div>' +
-          '<div class="agyrp-row"><label for="agyrp-finaleVoice">终幕语音</label><select id="agyrp-finaleVoice"><option value="welcome">原声 Welcome</option><option value="silent">静音（仅和声钟）</option><option value="tts">系统语音 Antigravity</option></select></div>' +
+          '<div class="agyrp-row"><label for="agyrp-finaleVoice">终幕语音</label><select id="agyrp-finaleVoice"><option value="welcome">原声 Welcome to Antigravity</option><option value="silent">静音（仅和声钟）</option><option value="tts">系统语音 Antigravity</option></select></div>' +
           '<div class="agyrp-row"><label for="agyrp-identity">身份名称</label><input id="agyrp-identity" type="text" maxlength="48"></div>' +
           '<div class="agyrp-row"><label for="agyrp-identityId">身份编号</label><input id="agyrp-identityId" type="text" maxlength="16"></div>' +
           '<div class="agyrp-actions">' +
