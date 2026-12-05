@@ -172,11 +172,23 @@ export function installNoAsar(opts = {}) {
     console.log('[1/4] 正在安装 Electron 依赖 (npm install)...');
     const env = Object.assign({}, process.env);
     delete env.ELECTRON_RUN_AS_NODE;
-    execFileSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', 'npm install --no-audit --no-fund'], {
-      cwd: ROOT,
-      env,
-      stdio: 'inherit',
-    });
+    try {
+      execFileSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', 'npm install --no-audit --no-fund'], {
+        cwd: ROOT,
+        env,
+        stdio: 'inherit',
+      });
+    } catch {
+      console.log('\n[提示] 默认源安装 Electron 失败，正在尝试使用 npmmirror 镜像重试...');
+      const mirrorEnv = Object.assign({}, env, {
+        ELECTRON_MIRROR: env.ELECTRON_MIRROR || 'https://npmmirror.com/mirrors/electron/',
+      });
+      execFileSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', 'npm install --no-audit --no-fund'], {
+        cwd: ROOT,
+        env: mirrorEnv,
+        stdio: 'inherit',
+      });
+    }
   } else {
     console.log('[1/4] Electron 运行时已就绪，跳过 npm install。');
   }
