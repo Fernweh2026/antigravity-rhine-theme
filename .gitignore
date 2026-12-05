@@ -1,7 +1,15 @@
 state.json
+node_modules/
+watcher.pid
+watcher.meta.json
+shortcuts-backup.json
+launcher.paths.json
+AntigravityRhineLauncher.exe
+*.log
+*.log.old
+*.png
 *.tmp
 *.bak
 *.orig
-node_modules/
 .DS_Store
 Thumbs.db

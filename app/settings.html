@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Rhine 启动动画</title>
+<style>
+  :root {
+    --bg: #141418; --panel: #1c1c22; --panel-2: #23232b;
+    --line: #2e2e38; --ink: #e8e8ee; --muted: #9696a6; --accent: #ff7500;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; font-size: 14px; }
+  body { display: flex; flex-direction: column; height: 100vh; }
+
+  header { padding: 18px 24px 12px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0 0 4px; font-size: 19px; }
+  .sub { color: var(--muted); font-size: 12px; font-family: Consolas, monospace; }
+
+  .tabs { display: flex; gap: 4px; padding: 10px 24px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .tab { background: transparent; border: 1px solid transparent; border-bottom: none;
+    color: var(--muted); padding: 8px 13px; border-radius: 8px 8px 0 0; cursor: pointer; font-size: 13.5px; }
+  .tab:hover { color: var(--ink); }
+  .tab.active { background: var(--panel); border-color: var(--line); color: var(--ink); font-weight: 600; }
+
+  main { flex: 1; overflow-y: auto; padding: 16px 24px 10px; }
+  .pane { display: none; }
+  .pane.active { display: block; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 6px 18px 16px; margin-bottom: 14px; }
+  .card .gtitle { font-size: 12px; letter-spacing: .12em; color: var(--muted);
+    text-transform: uppercase; padding: 12px 0 6px; font-family: Consolas, monospace; }
+
+  .field { display: flex; align-items: flex-start; gap: 16px; padding: 10px 0; border-top: 1px solid #26262f; }
+  .field:first-of-type { border-top: none; }
+  .field > .label { width: 190px; flex: 0 0 auto; color: #c9c9d4; padding-top: 6px; }
+  .field > .ctl { flex: 1; min-width: 0; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; line-height: 1.5; }
+
+  input[type="text"], input[type="number"], select {
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
+    border-radius: 8px; padding: 8px 11px; font-size: 13.5px; width: 100%; max-width: 440px; font-family: inherit; }
+  input[type="text"]:focus, select:focus, input[type="number"]:focus { outline: none; border-color: var(--accent); }
+  input[type="range"] { width: 100%; max-width: 440px; accent-color: var(--accent); vertical-align: middle; }
+  input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+  input[type="color"] { width: 56px; height: 32px; padding: 2px; background: var(--panel-2);
+    border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+  .val { display: inline-block; font-family: Consolas, monospace; color: #b9b9c6; min-width: 62px; margin-left: 12px; font-size: 13px; }
+  .sw { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; padding-top: 4px; }
+
+  footer { border-top: 1px solid var(--line); padding: 13px 24px; display: flex; align-items: center; gap: 9px; background: #17171c; }
+  button { font-family: inherit; font-size: 13.5px; padding: 9px 16px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); cursor: pointer; }
+  button:hover { border-color: #4a4a58; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #1a1005; font-weight: 700; }
+  #status { color: var(--muted); font-size: 12.5px; margin-left: auto; font-family: Consolas, monospace; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Rhine 启动动画</h1>
+    <div class="sub" id="cfgPath">app/config.json</div>
+  </header>
+
+  <div class="tabs" id="tabs"></div>
+  <main id="panes"></main>
+
+  <footer>
+    <button class="primary" id="btnSave">保存</button>
+    <button id="btnPreview">立即预览</button>
+    <button id="btnImport">从 DSH 导入</button>
+    <button id="btnReset">恢复默认</button>
+    <button id="btnRevert">放弃修改</button>
+    <span id="status"></span>
+  </footer>
+
+<script>
+  // 字段定义照抄 DSH「启动动画」面板：六组，标签与提示语一致。
+  // 差异：DSH 的 enabled/mode/theme/sfx/accent 在莱茵里叫 splashEnabled/splashWhen/splashTheme/sfxSource/accentColor，
+  // 用 MAP 做一层映射，保证同一套语义可以互通。
+  const MAP = {
+    enabled: 'splashEnabled',
+    mode: 'splashWhen',
+    theme: 'splashTheme',
+    sfx: 'sfxSource',
+    accent: 'accentColor',
+  };
+  const toRhine = (k) => MAP[k] || k;
+  const toDsh = (k) => Object.keys(MAP).find((d) => MAP[d] === k) || k;
+
+  const GROUPS = [
+    {
+      key: 'play', title: '播放', fields: [
+        { key: 'enabled', label: '启用启动动画', type: 'bool', hint: '关闭后打开 Antigravity 时不再显示启动界面。' },
+        { key: 'mode', label: '播放时机', type: 'select', options: [['daily', '每天一次'], ['launch', '每次启动']], hint: '莱茵宿主在「检测到 Antigravity 启动」时播放；此项用于与 DSH 配置保持一致。' },
+        { key: 'speed', label: '速度倍率', type: 'range', min: 0.35, max: 3, step: 0.05, unit: '×', hint: '0.35 慢放 · 1 原速 · 3 快放。参考片时长约 27 秒，默认整套约 16 秒。' },
+      ]
+    },
+    {
+      key: 'identity', title: '身份资料', fields: [
+        { key: 'identity', label: '身份名称', type: 'text', max: 24, hint: '终幕「欢迎 XXX 访问」里的 XXX。' },
+        { key: 'identityId', label: '身份编号', type: 'text', max: 12, hint: '显示在第二步身份卡上，建议用数字（如 0087）。' },
+        { key: 'accessLevel', label: '权限等级', type: 'text', max: 4 },
+      ]
+    },
+    {
+      key: 'interact', title: '交互', fields: [
+        { key: 'requireInteraction', label: '需要人工确认', type: 'bool', hint: '第 1、2 步停下来等按钮 / Enter / 空格；关闭则整段自动播放。' },
+        { key: 'allowSkip', label: '允许跳过', type: 'bool', hint: '右上角显示 SKIP。' },
+      ]
+    },
+    {
+      key: 'voice', title: '语音与音效', fields: [
+        { key: 'voice', label: '女声播报（念每一行的英文）', type: 'bool' },
+        { key: 'voiceSource', label: '语音来源', type: 'select', options: [['asset', '内置语音素材'], ['tts', '系统语音合成']] },
+        { key: 'voiceLang', label: '播报语言', type: 'select', options: [['en', 'English'], ['zh', '中文']] },
+        { key: 'voiceRate', label: '语速', type: 'range', min: 0.5, max: 1.5, step: 0.02 },
+        { key: 'voicePitch', label: '音调', type: 'range', min: 0.5, max: 1.5, step: 0.02 },
+        { key: 'voiceLead', label: '开口前留白', type: 'range', min: 0, max: 800, step: 20, unit: 'ms' },
+        { key: 'voiceVolume', label: '音量', type: 'range', min: 0, max: 1, step: 0.05, unit: '%', percent: true },
+        { key: 'voiceCue', label: '播报前提示音', type: 'bool' },
+        { key: 'sound', label: '界面音效', type: 'bool' },
+        { key: 'sfx', label: '音效来源', type: 'select', options: [['audio', '内置音效素材'], ['synth', '合成音']] },
+        { key: 'soundVolume', label: '音效音量', type: 'range', min: 0, max: 1, step: 0.05, unit: '%', percent: true },
+      ]
+    },
+    {
+      key: 'visual', title: '视觉', fields: [
+        { key: 'theme', label: '主题', type: 'select', options: [['auto', '跟随系统'], ['dark', '深色'], ['light', '浅色']] },
+        { key: 'glass', label: '液态玻璃（透出桌面 / 背后窗口）', type: 'bool', hint: '开启后底板与黑幕改成半透明磨砂玻璃；在反重力里会透出正在启动的界面，想要纯净观感建议关闭。' },
+        { key: 'glassOpacity', label: '玻璃不透明度', type: 'range', min: 0.15, max: 0.95, step: 0.01, hint: '越低越透。0.15 几乎全透，0.95 接近实心。' },
+        { key: 'glassBlur', label: '磨砂模糊', type: 'range', min: 0, max: 60, step: 1, unit: 'px' },
+        { key: 'glassSaturate', label: '玻璃饱和度', type: 'range', min: 0, max: 300, step: 5, unit: '%' },
+        { key: 'glassBackdropBlur', label: '背景模糊', type: 'range', min: 0, max: 60, step: 1, unit: 'px', hint: '单独糊「玻璃背后的画面」。0 = 清晰；20–30px 是照片那种柔化；超过 60 会糊成纯色。' },
+        { key: 'accent', label: '强调色 · 橙', type: 'color' },
+        { key: 'glitchB', label: '故障色 · 蓝', type: 'color' },
+        { key: 'glitchA', label: '故障色 · 红', type: 'color' },
+      ]
+    },
+    {
+      key: 'text', title: '文案', fields: [
+        { key: 'brand1', label: '左上 · 主标题', type: 'text', max: 24 },
+        { key: 'brand3a', label: '左上 · 产品行', type: 'text', max: 16 },
+        { key: 'brand2', label: '左上 · 副标题', type: 'text', max: 40 },
+        { key: 'orgZh', label: '黑幕 · 中文', type: 'text', max: 16 },
+        { key: 'orgEn', label: '黑幕 · 英文', type: 'text', max: 24 },
+        { key: 'orgSub', label: '黑幕 · 小字', type: 'text', max: 30 },
+        { key: 'welcomeBox', label: '终幕 · 黑框', type: 'text', max: 24 },
+        { key: 'footer', label: '右下 · 页脚', type: 'text', max: 30 },
+      ]
+    },
+  ];
+
+  const DEFAULTS = {
+    enabled: true, mode: 'daily', speed: 1.15,
+    requireInteraction: true, allowSkip: true,
+    voice: true, voiceSource: 'asset', voiceLang: 'en',
+    voiceRate: 0.88, voicePitch: 0.85, voiceLead: 240, voiceVolume: 0.9, voiceCue: true,
+    sound: true, sfx: 'audio', soundVolume: 0.5,
+    identity: 'RHINE LAB', identityId: '0001', accessLevel: '3',
+    theme: 'auto', glass: true, glassOpacity: 0.75, glassBlur: 22,
+    glassSaturate: 160, glassBackdropBlur: 28,
+    accent: '#ff7500', glitchA: '#ff3b30', glitchB: '#2971b8',
+    brand1: 'ANTIGRAVITY', brand2: 'SYNTHESIZE INTELLIGENCE', brand3a: 'RHINE',
+    orgZh: '反重力终端', orgEn: 'ANTIGRAVITY', orgSub: 'RHINE LAB EDITION',
+    welcomeBox: 'ANTIGRAVITY', footer: 'POWERED BY GEMINI',
+  };
+
+  let cfg = {};
+  const els = {};
+  const $ = (id) => document.getElementById(id);
+  const setStatus = (m) => { $('status').textContent = m || ''; };
+
+  function dshView() {
+    const out = {};
+    for (const [k, v] of Object.entries(cfg)) out[toDsh(k)] = v;
+    for (const [k, v] of Object.entries(DEFAULTS)) if (out[k] === undefined) out[k] = v;
+    return out;
+  }
+
+  function build() {
+    const tabs = $('tabs');
+    const panes = $('panes');
+    GROUPS.forEach((g, i) => {
+      const t = document.createElement('button');
+      t.className = 'tab' + (i === 0 ? ' active' : '');
+      t.textContent = g.title;
+      t.onclick = () => activate(g.key);
+      t.dataset.tab = g.key;
+      tabs.appendChild(t);
+
+      const pane = document.createElement('section');
+      pane.className = 'pane' + (i === 0 ? ' active' : '');
+      pane.dataset.pane = g.key;
+
+      const card = document.createElement('div');
+      card.className = 'card';
+      const title = document.createElement('div');
+      title.className = 'gtitle';
+      title.textContent = g.title;
+      card.appendChild(title);
+
+      for (const f of g.fields) {
+        const row = document.createElement('div');
+        row.className = 'field';
+        const lab = document.createElement('div');
+        lab.className = 'label';
+        lab.textContent = f.label;
+        const ctl = document.createElement('div');
+        ctl.className = 'ctl';
+        let el;
+        if (f.type === 'bool') {
+          const wrap = document.createElement('label');
+          wrap.className = 'sw';
+          el = document.createElement('input');
+          el.type = 'checkbox';
+          wrap.appendChild(el);
+          wrap.appendChild(document.createTextNode(f.label ? '' : ''));
+          ctl.appendChild(wrap);
+          lab.textContent = '';
+          lab.style.display = 'none';
+        } else if (f.type === 'select') {
+          el = document.createElement('select');
+          for (const [v, t2] of f.options) {
+            const o = document.createElement('option');
+            o.value = v; o.textContent = t2;
+            el.appendChild(o);
+          }
+          ctl.appendChild(el);
+        } else if (f.type === 'range') {
+          const box = document.createElement('div');
+          box.style.display = 'flex';
+          box.style.alignItems = 'center';
+          box.style.gap = '4px';
+          el = document.createElement('input');
+          el.type = 'range';
+          el.min = f.min; el.max = f.max; el.step = f.step;
+          const val = document.createElement('span');
+          val.className = 'val';
+          const upd = () => {
+            const n = Number(el.value);
+            val.textContent = f.percent ? Math.round(n * 100) + '%' : (f.unit === 'px' || f.unit === 'ms'
+              ? n + ' ' + f.unit : (f.unit ? n.toFixed(2) + ' ' + f.unit : n));
+          };
+          el.addEventListener('input', upd);
+          box.appendChild(el); box.appendChild(val);
+          ctl.appendChild(box);
+          els['__val_' + f.key] = { el: val, upd };
+        } else if (f.type === 'color') {
+          el = document.createElement('input');
+          el.type = 'color';
+          ctl.appendChild(el);
+        } else {
+          el = document.createElement('input');
+          el.type = 'text';
+          if (f.max) el.maxLength = f.max;
+          ctl.appendChild(el);
+        }
+        if (f.hint) {
+          const h = document.createElement('div');
+          h.className = 'hint';
+          h.textContent = f.hint;
+          ctl.appendChild(h);
+        }
+        els[f.key] = el;
+        row.appendChild(lab);
+        row.appendChild(ctl);
+        card.appendChild(row);
+      }
+      pane.appendChild(card);
+      panes.appendChild(pane);
+    });
+  }
+
+  function activate(key) {
+    document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x.dataset.tab === key));
+    document.querySelectorAll('.pane').forEach((x) => x.classList.toggle('active', x.dataset.pane === key));
+  }
+
+  function paint() {
+    const v = dshView();
+    for (const g of GROUPS) {
+      for (const f of g.fields) {
+        const el = els[f.key];
+        if (!el) continue;
+        const raw = v[f.key];
+        if (f.type === 'bool') el.checked = Boolean(raw);
+        else if (f.type === 'range') { el.value = raw; const x = els['__val_' + f.key]; if (x) x.upd(); }
+        else if (f.type === 'color') el.value = normalizeHex(raw);
+        else el.value = raw === undefined ? '' : raw;
+      }
+    }
+  }
+
+  function normalizeHex(v) {
+    if (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) return v.toLowerCase();
+    if (typeof v === 'string' && /^#[0-9a-fA-F]{3}$/.test(v)) {
+      return ('#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3]).toLowerCase();
+    }
+    return '#000000';
+  }
+
+  function collect() {
+    const out = Object.assign({}, cfg);
+    for (const g of GROUPS) {
+      for (const f of g.fields) {
+        const el = els[f.key];
+        if (!el) continue;
+        let val;
+        if (f.type === 'bool') val = el.checked;
+        else if (f.type === 'range') val = Number(el.value);
+        else val = el.value;
+        out[toRhine(f.key)] = val;
+      }
+    }
+    return out;
+  }
+
+  async function load() {
+    cfg = await window.rhineConfig.load();
+    paint();
+    setStatus('已载入');
+  }
+
+  $('btnSave').onclick = async () => {
+    cfg = await window.rhineConfig.save(collect());
+    paint();
+    setStatus('已保存 ' + new Date().toLocaleTimeString());
+  };
+
+  $('btnPreview').onclick = async () => {
+    cfg = await window.rhineConfig.save(collect());
+    paint();
+    setStatus('预览中…（Esc 结束）');
+    await window.rhineConfig.preview();
+    setStatus('预览结束');
+  };
+
+  $('btnImport').onclick = async () => {
+    const r = await window.rhineConfig.loadDsh();
+    if (!r || !r.ok) { setStatus('读取 DSH 配置失败'); return; }
+    const d = r.config;
+    const BEHAVIOR = ['enabled','mode','speed','requireInteraction','allowSkip','sound','soundVolume','sfx',
+      'voice','voiceSource','voiceLang','voiceRate','voicePitch','voiceLead','voiceCue','voiceVolume',
+      'identity','identityId','accessLevel','glass','glassOpacity','glassBlur','glassSaturate','glassBackdropBlur',
+      'glitchA','glitchB','accent'];
+    const merged = Object.assign({}, cfg);
+    for (const k of BEHAVIOR) if (d[k] !== undefined) merged[toRhine(k)] = d[k];
+    cfg = await window.rhineConfig.save(merged);
+    paint();
+    setStatus('已从 DSH 导入（身份/速度/玻璃等，文案未覆盖）');
+  };
+
+  $('btnReset').onclick = async () => {
+    if (!confirm('恢复为默认配置？当前修改将丢失。')) return;
+    cfg = await window.rhineConfig.reset();
+    paint();
+    setStatus('已恢复默认');
+  };
+
+  $('btnRevert').onclick = async () => {
+    cfg = await window.rhineConfig.load();
+    paint();
+    setStatus('已放弃修改');
+  };
+
+  build();
+  activate('play');
+  load();
+</script>
+</body>
+</html>

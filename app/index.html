@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Rhine Splash</title>
+  <link rel="stylesheet" href="src/splash-access.css">
+  <link rel="stylesheet" href="src/splash-rhine.css">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+    }
+    *::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body>
+  <script src="src/defaults.js"></script>
+  <script src="src/splash-access.js"></script>
+  <script src="src/splash-rhine.js"></script>
+  <script>
+    (async function () {
+      var cfg = {};
+      try {
+        var res = await fetch('config.json', { cache: 'no-store' });
+        if (res.ok) cfg = await res.json();
+      } catch (e) { console.warn('[rhine-splash] 配置读取失败', e); }
+
+      window.__AGY_RHINE_BOOT__ = {
+        config: cfg,
+        appVersion: '2.38.0',
+        shouldPlaySplash: false,
+        // renderer.js 有守卫：非 preview 且无 window.electronNative 时直接 return。
+        // 我们是外部 Electron 宿主，没有宿主 API，因此标记为 preview 以放行。
+        isPreview: true,
+        assets: {
+          audioBaseUrl: 'assets/audio/',
+          images: {
+            barsLight: 'assets/images/bars-light.jpg',
+            barsDark: 'assets/images/bars-dark.jpg',
+            specimen: 'assets/images/specimen.jpg'
+          }
+        }
+      };
+
+      var s = document.createElement('script');
+      s.src = 'src/renderer.js';
+      s.onload = function () {
+        var api = window.__AGY_RHINE_API__;
+        var style = cfg.splashStyle || 'access';
+
+        window.__rhineBegin = function () {
+          if (!api) { console.error('[rhine-splash] API 缺失'); return false; }
+          console.log('[rhine-splash] 播放 ' + style);
+          api.playSplash(style, {
+            showBadge: false
+          });
+
+          // 兜底一：开启人工确认时，3.5 秒无操作则自动推进当前步，避免卡死启动画面
+          if (cfg.requireInteraction !== false) {
+            var lastInteract = Date.now();
+            document.addEventListener('pointerdown', function () { lastInteract = Date.now(); }, true);
+            document.addEventListener('keydown', function () { lastInteract = Date.now(); }, true);
+            setInterval(function () {
+              if (!document.querySelector('.dsu-root')) return;
+              if (Date.now() - lastInteract < 3500) return;
+              var target = document.querySelector('.dsu-btn:not([hidden])')
+                || document.querySelector('.dsu-action:not([hidden])')
+                || document.querySelector('.dsu-skip');
+              if (target && target.offsetParent !== null) {
+                try { target.click(); lastInteract = Date.now(); } catch (e) {}
+              }
+            }, 600);
+          }
+
+          // 兜底三：Esc 直接结束（避免任何情况下卡死遮挡屏幕）
+          document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+              var root = document.querySelector('.dsu-root');
+              if (root) root.remove();
+            }
+          }, true);
+
+          // 兜底二：整体卡住超过 45 秒就收尾
+          setTimeout(function () {
+            var root = document.querySelector('.dsu-root');
+            if (root) { console.warn('[rhine-splash] 超时强制结束'); root.remove(); }
+          }, 45000);
+
+          return true;
+        };
+      };
+      document.body.appendChild(s);
+    })();
+  </script>
+</body>
+</html>

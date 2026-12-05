@@ -1,93 +1,153 @@
-/**
- * Clean uninstaller for agy-rhine-theme.
- * Restores resources/app.asar from app.asar.orig (or strips the 1-line hook).
- */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { readAsarFile, patchAsar } from './asar-tool.mjs';
-import { stripHook } from './install.mjs';
 
-function defaultAsarPath() {
-  const localApp = process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Local');
-  return path.join(localApp, 'Programs', 'antigravity', 'resources', 'app.asar');
-}
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const LAUNCHER_EXE = path.join(ROOT, 'AntigravityRhineLauncher.exe');
+const BACKUP_PATH = path.join(ROOT, 'shortcuts-backup.json');
+const PATHS_JSON = path.join(ROOT, 'launcher.paths.json');
+const PID_FILE = path.join(ROOT, 'watcher.pid');
+const META_FILE = path.join(ROOT, 'watcher.meta.json');
+const CLEANUP_SCRIPT = path.join(ROOT, 'tools', 'cleanup-dom.mjs');
 
-function parseArgs(argv) {
-  let target = defaultAsarPath();
-  let skipRunningCheck = false;
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--target' && argv[i + 1]) {
-      target = path.resolve(argv[++i]);
-      skipRunningCheck = true;
-    } else if (argv[i] === '--skip-running-check') {
-      skipRunningCheck = true;
-    }
+function stopWatcherProcesses() {
+  if (fs.existsSync(PID_FILE)) {
+    try {
+      const pid = Number(fs.readFileSync(PID_FILE, 'utf8').trim());
+      if (Number.isInteger(pid) && pid > 0 && pid !== process.pid) {
+        try { process.kill(pid); } catch {}
+      }
+    } catch {}
   }
-  return { target, skipRunningCheck };
-}
-
-function isAntigravityRunning() {
-  if (process.platform !== 'win32') return false;
   try {
-    const out = execSync('tasklist /FI "IMAGENAME eq Antigravity.exe" /NH', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-    return /Antigravity\.exe/i.test(out);
-  } catch {
-    return false;
+    const watcherLower = path.join(ROOT, 'watcher.mjs').replace(/'/g, "''");
+    execFileSync('powershell.exe', [
+      '-NoProfile', '-Command',
+      `Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*${watcherLower}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`,
+    ], { stdio: 'ignore', windowsHide: true });
+  } catch {}
+  for (const f of [PID_FILE, META_FILE]) {
+    try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch {}
   }
 }
 
-export function uninstallFromAsar(asarPath, { skipRunningCheck = false } = {}) {
-  if (!fs.existsSync(asarPath)) {
-    throw new Error(`找不到 Antigravity 资源文件: ${asarPath}`);
+function restoreShortcuts() {
+  let agyExe = '';
+  if (fs.existsSync(PATHS_JSON)) {
+    try { agyExe = JSON.parse(fs.readFileSync(PATHS_JSON, 'utf8')).agyExe || ''; } catch {}
   }
-  if (!skipRunningCheck && isAntigravityRunning()) {
-    throw new Error('检测到 Antigravity.exe 正在运行！请先完全退出 Antigravity（包括系统托盘右键退出）后再卸载。');
-  }
-
-  const backupPath = asarPath + '.orig';
-  const backupMetaPath = asarPath + '.orig.json';
-
-  if (fs.existsSync(backupPath)) {
-    // Check if backup version matches current app.asar version before restoring
-    const curPkg = JSON.parse((readAsarFile(asarPath, 'package.json') || Buffer.from('{}')).toString('utf8'));
-    const bakPkg = JSON.parse((readAsarFile(backupPath, 'package.json') || Buffer.from('{}')).toString('utf8'));
-    if (!curPkg.version || !bakPkg.version || curPkg.version === bakPkg.version) {
-      fs.copyFileSync(backupPath, asarPath);
-      fs.rmSync(backupPath, { force: true });
-      fs.rmSync(backupMetaPath, { force: true });
-      return { method: 'restored-backup', version: curPkg.version || 'unknown' };
-    }
+  let backupLinks = [];
+  if (fs.existsSync(BACKUP_PATH)) {
+    try { backupLinks = JSON.parse(fs.readFileSync(BACKUP_PATH, 'utf8')).links || []; } catch {}
   }
 
-  // Fallback: strip the 1-line hook cleanly
-  const mainBuf = readAsarFile(asarPath, 'dist/main.js');
-  if (!mainBuf) throw new Error('app.asar 中未找到 dist/main.js');
-  const origText = mainBuf.toString('utf8');
-  const cleaned = stripHook(origText);
-  if (cleaned === origText) {
-    return { method: 'already-clean', version: 'unknown' };
-  }
-  const tmp = asarPath + '.rhine-tmp';
-  patchAsar(asarPath, tmp, new Map([['dist/main.js', Buffer.from(cleaned, 'utf8')]]));
-  fs.renameSync(tmp, asarPath);
-  fs.rmSync(backupPath, { force: true });
-  fs.rmSync(backupMetaPath, { force: true });
-  return { method: 'stripped-hook', version: 'unknown' };
-}
-
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const payloadPath = path.join(os.tmpdir(), `agy-rhine-un-${process.pid}-${Date.now()}.json`);
+  const tmpPs1 = path.join(os.tmpdir(), `agy-rhine-unps-${process.pid}-${Date.now()}.ps1`);
   try {
-    const opts = parseArgs(process.argv.slice(2));
-    const res = uninstallFromAsar(opts.target, opts);
-    console.log('==========================================================');
-    console.log('  [agy-rhine-theme] 已恢复原版 Antigravity！');
-    console.log('  恢复方式 : ' + res.method);
-    console.log('  目标文件 : ' + opts.target);
-    console.log('==========================================================');
+    fs.writeFileSync(payloadPath, '\uFEFF' + JSON.stringify({
+      agyExe,
+      backupLinks,
+    }), 'utf8');
+
+    const ps = `
+$ErrorActionPreference = 'SilentlyContinue'
+$data = Get-Content -LiteralPath '${payloadPath.replace(/'/g, "''")}' -Raw -Encoding UTF8 | ConvertFrom-Json
+$wsh = New-Object -ComObject WScript.Shell
+$desktop = [Environment]::GetFolderPath('Desktop')
+$programs = [Environment]::GetFolderPath('Programs')
+$startup = [Environment]::GetFolderPath('Startup')
+
+$restored = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+
+foreach ($item in $data.backupLinks) {
+  if ($item.path -and $item.targetPath) {
+    $sc = $wsh.CreateShortcut($item.path)
+    $sc.TargetPath = $item.targetPath
+    $sc.Arguments = if ($item.arguments) { $item.arguments } else { '' }
+    if ($item.workingDirectory) { $sc.WorkingDirectory = $item.workingDirectory }
+    if ($item.iconLocation) { $sc.IconLocation = $item.iconLocation }
+    $sc.Save()
+    [void]$restored.Add($item.path)
+  }
+}
+
+$candidates = @()
+$dLnk = Join-Path $desktop 'Antigravity.lnk'
+if (Test-Path -LiteralPath $dLnk) { $candidates += $dLnk }
+if (Test-Path -LiteralPath $programs) {
+  Get-ChildItem -LiteralPath $programs -Filter 'Antigravity.lnk' -Recurse -Depth 2 -ErrorAction SilentlyContinue | ForEach-Object { $candidates += $_.FullName }
+}
+foreach ($p in ($candidates | Select-Object -Unique)) {
+  if ($restored.Contains($p)) { continue }
+  $sc = $wsh.CreateShortcut($p)
+  if ($sc.TargetPath -like '*AntigravityRhineLauncher.exe' -and $data.agyExe) {
+    $sc.TargetPath = $data.agyExe
+    $sc.Arguments = ''
+    $sc.WorkingDirectory = Split-Path -Parent $data.agyExe
+    $sc.IconLocation = "$($data.agyExe),0"
+    $sc.Save()
+  }
+}
+
+$setLnk = Join-Path $desktop 'Rhine 动画设置.lnk'
+if (Test-Path -LiteralPath $setLnk) { Remove-Item -LiteralPath $setLnk -Force }
+$bootLnk = Join-Path $startup 'Rhine Splash.lnk'
+if (Test-Path -LiteralPath $bootLnk) { Remove-Item -LiteralPath $bootLnk -Force }
+`;
+    fs.writeFileSync(tmpPs1, '\uFEFF' + ps, 'utf8');
+    execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', tmpPs1], {
+      stdio: 'pipe',
+      windowsHide: true,
+    });
+  } finally {
+    try { fs.unlinkSync(payloadPath); } catch {}
+    try { fs.unlinkSync(tmpPs1); } catch {}
+  }
+}
+
+export function uninstallNoAsar(opts = {}) {
+  if (process.platform !== 'win32') {
+    console.log('非 Windows 平台无需移除快捷方式，直接删除目录即可。');
+    return;
+  }
+
+  console.log('=== Antigravity Rhine Splash (No-ASAR Edition) 卸载恢复 ===');
+  console.log('[1/4] 正在停止后台看门狗进程...');
+  stopWatcherProcesses();
+
+  console.log('[2/4] 正在清理 Antigravity 已打开窗口内注入的设置页 DOM...');
+  try {
+    execFileSync(process.execPath, [CLEANUP_SCRIPT], { cwd: ROOT, stdio: 'inherit' });
+  } catch {}
+
+  console.log('[3/4] 正在还原桌面、开始菜单与开机自启快捷方式...');
+  restoreShortcuts();
+
+  console.log('[4/4] 正在清理本地安装产物...');
+  for (const f of [BACKUP_PATH, PATHS_JSON, LAUNCHER_EXE]) {
+    try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch {}
+  }
+  if (opts.purgeConfig) {
+    const cfg = path.join(ROOT, 'app', 'config.json');
+    const defCfg = path.join(ROOT, 'app', 'config.default.json');
+    try {
+      if (fs.existsSync(defCfg)) fs.copyFileSync(defCfg, cfg);
+    } catch {}
+  }
+
+  console.log('\n已卸载完成！快捷方式已恢复原版，app.asar 从未被改动。');
+}
+
+const isCli = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+if (isCli) {
+  const args = new Set(process.argv.slice(2));
+  try {
+    uninstallNoAsar({ purgeConfig: args.has('--purge-config') });
   } catch (err) {
-    console.error('[agy-rhine-theme] 卸载失败:', err.message);
+    console.error('\n[卸载失败]', err && err.message ? err.message : err);
     process.exit(1);
   }
 }

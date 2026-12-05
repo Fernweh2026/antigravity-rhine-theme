@@ -1,13 +1,20 @@
 {
-  "name": "antigravity-rhine-theme",
+  "name": "antigravity-rhine-splash-no-asar",
   "version": "1.0.0",
-  "description": "Rhine Lab style startup splash animations and theme for Antigravity Desktop",
+  "description": "Zero-ASAR-modification Rhine Lab boot splash & CDP native Settings panel for Antigravity Desktop (compatible with AntigravityContextMeter)",
   "private": false,
+  "main": "app/main.js",
   "scripts": {
     "install-agy": "node scripts/install.mjs",
     "uninstall-agy": "node scripts/uninstall.mjs",
-    "preview": "node scripts/preview-server.mjs",
+    "watch": "node watcher.mjs --replace",
+    "preview": "electron . --splash-now",
+    "settings": "electron . --settings",
+    "cleanup": "node tools/cleanup-dom.mjs",
     "test": "node test/smoke.mjs"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "electron": "^35.7.5"
+  }
 }

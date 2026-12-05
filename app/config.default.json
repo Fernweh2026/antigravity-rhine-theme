@@ -16,7 +16,7 @@
   "sfxSource": "audio",
   "voice": true,
   "voiceSource": "asset",
-  "finaleVoice": "silent",
+  "finaleVoice": "welcome",
   "voiceLang": "en",
   "voiceRate": 0.88,
   "voicePitch": 0.85,
@@ -40,7 +40,7 @@
   "rhineCode": "RL-AGY/0.1",
   "rhineExit": "random",
   "rhineDuration": 4500,
-  "uiTheme": true,
+  "uiTheme": false,
   "accent": "rhine",
   "accentColor": "#e46f24",
   "base": "warm",
@@ -48,7 +48,7 @@
   "chatBackground": "grid",
   "resumeEffect": "rhine",
   "resumeTrigger": "hidden",
-  "showBadge": true,
+  "showBadge": false,
   "glitchA": "#ff3b30",
   "glitchB": "#2971b8"
 }
