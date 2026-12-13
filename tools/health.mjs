@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 const port = fs.readFileSync(path.join(process.env.APPDATA, 'Antigravity', 'DevToolsActivePort'), 'utf8').split(/\r?\n/)[0].trim();
 const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-const page = list.find(t => t.type === 'page' && /^https:\/\/127\.0\.0\.1/.test(t.url));
+const page = list.find(t => t.type === 'page' && /^https?:\/\/127\.0\.0\.1/.test(t.url));
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
 let id = 1; const pending = new Map();

@@ -53,7 +53,7 @@ export function createInjector({ appDir, configPath, defaultConfigPath, onPrevie
 
   async function pickTarget(port) {
     const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-    return list.find((t) => t.type === 'page' && /^https:\/\/127\.0\.0\.1/.test(t.url)) || null;
+    return list.find((t) => t.type === 'page' && /^https?:\/\/127\.0\.0\.1/.test(t.url)) || null;
   }
 
   function send(method, params = {}) {
