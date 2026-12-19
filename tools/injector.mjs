@@ -18,7 +18,7 @@ const MAP = {
 };
 const toRhine = (k) => MAP[k] || k;
 const DSH_IMPORT_KEYS = [
-  'enabled', 'mode', 'speed', 'requireInteraction', 'allowSkip',
+  'enabled', 'mode', 'theme', 'speed', 'requireInteraction', 'allowSkip',
   'sound', 'soundVolume', 'sfx', 'voice', 'voiceSource', 'voiceLang',
   'voiceRate', 'voicePitch', 'voiceLead', 'voiceCue', 'voiceVolume',
   'identity', 'identityId', 'accessLevel', 'glass', 'glassOpacity',
@@ -360,22 +360,22 @@ export function createInjector({ appDir, configPath, defaultConfigPath, onPrevie
 // Field definitions mirrored from the DSH startup screen panel + app/settings.html.
 const FIELD_DEFS = [
   { gKey: 'play', g: '播放', k: 'splashEnabled', l: '启用启动动画', t: 'bool', hint: '关闭后打开 Antigravity 时不再显示启动界面。' },
-  { gKey: 'play', g: '播放', k: 'splashWhen', l: '播放时机', t: 'select', o: [['daily', '每天一次'], ['launch', '每次启动']], hint: '莱茵宿主在「检测到 Antigravity 启动」时播放；此项用于与 DSH 配置保持一致。' },
+  { gKey: 'play', g: '播放', k: 'splashWhen', l: '播放时机', t: 'select', o: [['daily', '每天一次'], ['launch', '每次启动']], hint: '每天一次：同一自然日仅首次冷启动播放；每次启动：每次完全退出后重新打开时播放。' },
   { gKey: 'play', g: '播放', k: 'speed', l: '速度倍率', t: 'range', min: 0.35, max: 3, step: 0.05, unit: '×', hint: '0.35 慢放 · 1 原速 · 3 快放。默认整套约 16 秒。' },
 
   { gKey: 'identity', g: '身份资料', k: 'identity', l: '身份名称', t: 'text', max: 24, hint: '终幕「欢迎 XXX 访问」里的 XXX。' },
   { gKey: 'identity', g: '身份资料', k: 'identityId', l: '身份编号', t: 'text', max: 12, hint: '显示在第二步身份卡上，建议用数字（如 0001）。' },
   { gKey: 'identity', g: '身份资料', k: 'accessLevel', l: '权限等级', t: 'text', max: 4 },
 
-  { gKey: 'interact', g: '交互', k: 'requireInteraction', l: '需要人工确认', t: 'bool', hint: '第 1、2 步停下来等按钮 / Enter / 空格；关闭则整段自动播放。' },
+  { gKey: 'interact', g: '交互', k: 'requireInteraction', l: '需要人工确认', t: 'bool', hint: '第 1、2 步停下来等按钮 / Enter / 空格（独立冷启动窗超过 3.5 秒无操作会自动推进防卡死）；关闭则整段自动播放。' },
   { gKey: 'interact', g: '交互', k: 'allowSkip', l: '允许跳过', t: 'bool', hint: '右上角显示 SKIP。' },
 
   { gKey: 'voice', g: '语音与音效', k: 'voice', l: '女声播报', t: 'bool', hint: '念出每一步对应的英文播报。' },
   { gKey: 'voice', g: '语音与音效', k: 'voiceSource', l: '语音来源', t: 'select', o: [['asset', '内置语音素材'], ['tts', '系统语音合成']] },
-  { gKey: 'voice', g: '语音与音效', k: 'voiceLang', l: '播报语言', t: 'select', o: [['en', 'English'], ['zh', '中文']] },
-  { gKey: 'voice', g: '语音与音效', k: 'voiceRate', l: '语速', t: 'range', min: 0.5, max: 1.5, step: 0.02 },
-  { gKey: 'voice', g: '语音与音效', k: 'voicePitch', l: '音调', t: 'range', min: 0.5, max: 1.5, step: 0.02 },
-  { gKey: 'voice', g: '语音与音效', k: 'voiceLead', l: '开口前留白', t: 'range', min: 0, max: 800, step: 20, unit: 'ms' },
+  { gKey: 'voice', g: '语音与音效', k: 'voiceLang', l: '播报语言', t: 'select', o: [['en', 'English'], ['zh', '中文']], hint: '仅在「语音来源」为「系统语音合成」时生效。' },
+  { gKey: 'voice', g: '语音与音效', k: 'voiceRate', l: '语速', t: 'range', min: 0.5, max: 1.5, step: 0.02, hint: '仅「系统语音合成」模式下生效。' },
+  { gKey: 'voice', g: '语音与音效', k: 'voicePitch', l: '音调', t: 'range', min: 0.5, max: 1.5, step: 0.02, hint: '仅「系统语音合成」模式下生效。' },
+  { gKey: 'voice', g: '语音与音效', k: 'voiceLead', l: '开口前留白', t: 'range', min: 0, max: 800, step: 20, unit: 'ms', hint: '仅「系统语音合成」模式下生效。' },
   { gKey: 'voice', g: '语音与音效', k: 'voiceVolume', l: '播报音量', t: 'range', min: 0, max: 1, step: 0.05, unit: '%', percent: true },
   { gKey: 'voice', g: '语音与音效', k: 'voiceCue', l: '播报前提示音', t: 'bool' },
   { gKey: 'voice', g: '语音与音效', k: 'sound', l: '界面音效', t: 'bool' },
@@ -383,12 +383,12 @@ const FIELD_DEFS = [
   { gKey: 'voice', g: '语音与音效', k: 'soundVolume', l: '音效音量', t: 'range', min: 0, max: 1, step: 0.05, unit: '%', percent: true },
 
   { gKey: 'visual', g: '视觉', k: 'splashTheme', l: '动画主题', t: 'select', o: [['auto', '跟随系统'], ['dark', '深色'], ['light', '浅色']] },
-  { gKey: 'visual', g: '视觉', k: 'glass', l: '液态玻璃', t: 'bool', hint: '开启后底板与黑幕呈现磨砂玻璃质感；想要纯色观感可关闭。' },
+  { gKey: 'visual', g: '视觉', k: 'glass', l: '液态玻璃', t: 'bool', hint: '开启后底板与黑幕呈现磨砂玻璃质感；当前独立冷启动窗为不透明底色，穿透虚化主要在「立即预览」中可见。' },
   { gKey: 'visual', g: '视觉', k: 'glassOpacity', l: '玻璃不透明度', t: 'range', min: 0.15, max: 0.95, step: 0.01, hint: '越低越透，0.95 接近实心。' },
   { gKey: 'visual', g: '视觉', k: 'glassBlur', l: '磨砂模糊', t: 'range', min: 0, max: 60, step: 1, unit: 'px' },
-  { gKey: 'visual', g: '视觉', k: 'glassSaturate', l: '玻璃饱和度', t: 'range', min: 0, max: 300, step: 5, unit: '%' },
-  { gKey: 'visual', g: '视觉', k: 'glassBackdropBlur', l: '背景模糊', t: 'range', min: 0, max: 60, step: 1, unit: 'px', hint: '单独虚化玻璃背后的桌面/窗口画面。' },
-  { gKey: 'visual', g: '视觉', k: 'accentColor', l: '强调色 · 橙', t: 'color' },
+  { gKey: 'visual', g: '视觉', k: 'glassSaturate', l: '玻璃饱和度', t: 'range', min: 100, max: 200, step: 5, unit: '%' },
+  { gKey: 'visual', g: '视觉', k: 'glassBackdropBlur', l: '背景模糊', t: 'range', min: 0, max: 60, step: 1, unit: 'px', hint: '单独虚化玻璃背后的窗口画面（主要在「立即预览」中生效）。' },
+  { gKey: 'visual', g: '视觉', k: 'accentColor', l: '强调色 · 橙', t: 'color', hint: '动画主强调色；修改后冷启动与预览将同步使用该颜色。' },
   { gKey: 'visual', g: '视觉', k: 'glitchB', l: '故障色 · 蓝', t: 'color' },
   { gKey: 'visual', g: '视觉', k: 'glitchA', l: '故障色 · 红', t: 'color' },
 
@@ -403,11 +403,12 @@ const FIELD_DEFS = [
 ];
 
 // Runs inside the Antigravity renderer.
-// Flex-child host mounting aligned cleanly with Antigravity Settings + ContextMeter.
+// Flex-child host mounting aligned cleanly with Antigravity Settings + Context Viewer.
 function PANEL_FN(fields) {
-  const PANEL_VERSION = 2;
+  const PANEL_VERSION = 4;
   const NAV_ID = 'ag-rhine-host-settings-nav';
   const NAV_WRAP_ATTR = 'data-rhine-nav-wrap';
+  const GROUP_HDR_ATTR = 'data-rhine-group-header';
   const PAGE_ID = 'ag-rhine-host-settings-page';
   const STYLE_ID = 'ag-rhine-host-settings-styles';
   const HIDDEN_ATTR = 'data-rhine-hidden';
@@ -417,7 +418,7 @@ function PANEL_FN(fields) {
   }
 
   // Clean any leftover nodes from earlier injector versions
-  document.querySelectorAll('[data-rhine-nav], [data-rhine-nav-wrap="1"], [data-rhine-mount-root]').forEach((el) => {
+  document.querySelectorAll('[data-rhine-nav], [data-rhine-nav-wrap="1"], [data-rhine-group-header="1"], [data-rhine-mount-root]').forEach((el) => {
     try {
       const parentWrap = el.closest?.('[data-rhine-nav-wrap="1"]') || (el.getAttribute?.('data-rhine-nav') ? el.parentElement : null);
       if (el.id === NAV_ID || el.getAttribute?.('data-rhine-nav') === '1') {
@@ -437,16 +438,21 @@ function PANEL_FN(fields) {
   let activeNavList = null;
   let activeSplitRow = null;
   let activeRightPane = null;
+  let groupHdrEl = null;
   let navWrapEl = null;
   let navBtnEl = null;
   let savedHiddenNodes = [];
   let savedNativeScrollTop = 0;
   let savedPageScrollTop = 0;
+  let cachedTheme = null;
+  let cachedActiveStyle = null;
   let known = {};
   let dirty = false;
   let activeCategory = 'all';
   let resetConfirmTimer = null;
   let resetPendingConfirm = false;
+  let importConfirmTimer = null;
+  let importPendingConfirm = false;
   const boundContainers = typeof WeakSet === 'function' ? new WeakSet() : null;
 
   function ensureGlobalStyles() {
@@ -461,14 +467,26 @@ function PANEL_FN(fields) {
       #${NAV_ID} {
         display: flex !important;
         align-items: center !important;
+        gap: 6px !important;
         width: 100% !important;
         text-align: left !important;
         cursor: pointer !important;
+        outline: none !important;
         font-family: inherit !important;
         font-size: inherit !important;
-        font-weight: inherit !important;
         line-height: inherit !important;
         letter-spacing: inherit !important;
+        border: 1px solid transparent !important;
+        transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease !important;
+      }
+      #${NAV_ID} > .ag-rhine-nav-icon {
+        width: 16px !important;
+        height: 16px !important;
+        flex: 0 0 16px !important;
+        display: inline-block !important;
+        pointer-events: none !important;
+        color: var(--ag-rhine-icon-color, var(--muted-foreground, currentColor)) !important;
+        transition: color 140ms ease !important;
       }
       #${NAV_ID} > .ag-rhine-nav-label {
         pointer-events: none !important;
@@ -489,26 +507,43 @@ function PANEL_FN(fields) {
       #${NAV_ID}[data-active="false"] {
         background: transparent !important;
         background-color: transparent !important;
+        box-shadow: none !important;
+        font-weight: var(--ag-rhine-inactive-weight, 400) !important;
         color: var(--ag-rhine-inactive-color, var(--secondary-foreground, inherit)) !important;
         opacity: var(--ag-rhine-inactive-opacity, 1) !important;
       }
       #${NAV_ID}[data-active="false"]:hover {
-        background: var(--sidebar-muted, rgba(128, 128, 128, 0.10)) !important;
+        background: var(--sidebar-muted, rgba(128, 128, 128, 0.08)) !important;
+        color: var(--ag-rhine-active-color, var(--foreground, inherit)) !important;
+      }
+      #${NAV_ID}[data-active="false"]:hover > .ag-rhine-nav-icon {
         color: var(--ag-rhine-active-color, var(--foreground, inherit)) !important;
       }
       #${NAV_ID}[data-active="true"] {
-        background: var(--ag-rhine-active-bg, var(--sidebar-secondary, var(--vscode-list-activeSelectionBackground, rgba(128, 128, 128, 0.16)))) !important;
-        color: var(--ag-rhine-active-color, var(--vscode-list-activeSelectionForeground, var(--foreground, inherit))) !important;
+        background: var(--ag-rhine-active-bg, var(--card, #ffffff)) !important;
+        box-shadow: var(--ag-rhine-active-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.05)) !important;
+        color: var(--ag-rhine-active-color, var(--foreground, inherit)) !important;
+        font-weight: var(--ag-rhine-active-weight, 500) !important;
         opacity: 1 !important;
+      }
+      #${NAV_ID}[data-active="true"] > .ag-rhine-nav-icon {
+        color: var(--ag-rhine-active-color, var(--foreground, inherit)) !important;
+      }
+      #${NAV_ID}:focus-visible {
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--foreground, #0f172a) 20%, transparent) !important;
+      }
+      #${NAV_ID}[data-active="true"]:focus-visible {
+        box-shadow: var(--ag-rhine-active-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.05)), 0 0 0 2px color-mix(in srgb, var(--foreground, #0f172a) 18%, transparent) !important;
       }
       [data-rhine-custom-active="true"] button[id^="settings-nav-item-"],
       [data-rhine-custom-active="true"] button[data-testid^="settings-nav-item-"]:not(#${NAV_ID}),
+      [data-rhine-custom-active="true"] button.ag-cm-host-nav-item,
       [data-rhine-custom-active="true"] [role="tab"]:not(#${NAV_ID}),
       [data-rhine-custom-active="true"] [data-rhine-muted="true"] {
-        opacity: 0.72;
         background: transparent !important;
         background-color: transparent !important;
         box-shadow: none !important;
+        font-weight: 400 !important;
       }
       [data-rhine-host-open="true"][data-rhine-split-row="true"] {
         min-height: 0 !important;
@@ -533,24 +568,27 @@ function PANEL_FN(fields) {
         min-width: 0;
         min-height: 0;
         flex: 1 1 0%;
-        overflow-y: auto;
-        overflow-x: hidden;
-        scrollbar-gutter: stable;
+        overflow: hidden;
         padding: 0;
         margin: 0;
-        background: transparent;
-        color: var(--foreground, #ececef);
+        background: var(--background, #f4f7fb);
+        color: var(--foreground, #0f172a);
         font-family: inherit;
         -webkit-font-smoothing: antialiased;
         -webkit-app-region: no-drag !important;
         app-region: no-drag !important;
+      }
+      #${PAGE_ID}[data-theme="dark"] {
+        background: var(--background, #18181b);
+        color: var(--foreground, #f4f4f6);
       }
       #${PAGE_ID} * {
         -webkit-app-region: no-drag !important;
         app-region: no-drag !important;
       }
       [data-rhine-host-open="true"] #${PAGE_ID}:not([hidden]) {
-        display: block !important;
+        display: flex !important;
+        flex-direction: column !important;
       }
     `;
   }
@@ -592,6 +630,7 @@ function PANEL_FN(fields) {
 
   function isNativeSelected(btn) {
     if (!btn) return false;
+    if (btn.classList?.contains('ag-cm-host-nav-item')) return false;
     if (btn.getAttribute?.('aria-selected') === 'true' || btn.getAttribute?.('data-active') === 'true') return true;
     const cls = String(btn.className || '');
     return /\b(active|is-active|selected|bg-sidebar-secondary|bg-sidebar-accent|bg-accent|bg-ide-input-background)\b/.test(cls);
@@ -604,20 +643,9 @@ function PANEL_FN(fields) {
     const modal = splitRow?.closest('.settings-modal-container, [role="dialog"]') || document.querySelector('.settings-modal-container');
     if (!modal || !isModalVisible(modal)) return null;
 
-    const listRoot = sidebar.firstElementChild || sidebar;
-    const groups = Array.from(listRoot?.children || []);
+    // Prefer the outer scrollable list container holding all group headers and item groups
+    const listRoot = sidebar.querySelector('.overflow-y-auto') || sidebar.firstElementChild || sidebar;
     const browserBtn = sidebar.querySelector('[data-testid="settings-nav-item-Browser"], #settings-nav-item-Browser');
-    let navList = null;
-    if (browserBtn) {
-      let cur = browserBtn.parentElement;
-      for (let hop = 0; hop < 4 && cur; hop++) {
-        if (groups.includes(cur)) { navList = cur; break; }
-        cur = cur.parentElement;
-      }
-    }
-    if (!navList) {
-      navList = groups.find((g) => g.querySelector('[data-testid^="settings-nav-item-"]')) || listRoot;
-    }
 
     let rightPane = null;
     if (splitRow) {
@@ -636,8 +664,8 @@ function PANEL_FN(fields) {
         if (explicitInner && !explicitInner.contains?.(sidebar)) rightPane = explicitInner;
       }
     }
-    if (!navList || !rightPane) return null;
-    return { modal, sidebar, navList, splitRow, rightPane, browserBtn };
+    if (!listRoot || !rightPane) return null;
+    return { modal, sidebar, navList: listRoot, splitRow, rightPane, browserBtn };
   }
 
   function sanitizeBaseClass(btn) {
@@ -645,58 +673,6 @@ function PANEL_FN(fields) {
       .replace(/\b(bg-sidebar-secondary|bg-sidebar-accent|bg-ide-input-background|bg-accent|bg-muted|is-active|active|selected|text-foreground|text-white|font-semibold|font-bold|font-medium)\b/g, '')
       .replace(/\s+/g, ' ')
       .trim();
-  }
-
-  function syncNavTypography(preferredAnchor) {
-    const scope = activeNavList || activeSidebar || activeModal;
-    if (!scope || !navBtnEl) return;
-    const btns = getAllSidebarButtons(scope);
-    const activeRef = btns.find((b) => isNativeSelected(b)) || null;
-    let unselectedRef = (preferredAnchor && !isNativeSelected(preferredAnchor)) ? preferredAnchor : null;
-    if (!unselectedRef) {
-      unselectedRef = btns.find((b) => !isNativeSelected(b) && (b.getAttribute?.('data-testid') === 'settings-nav-item-Browser' || b.getAttribute?.('data-testid')?.startsWith('settings-nav-item-')))
-        || btns.find((b) => !isNativeSelected(b))
-        || preferredAnchor
-        || btns[0];
-    }
-    if (!unselectedRef) return;
-
-    const cs = getComputedStyle(unselectedRef);
-    const inner = unselectedRef.querySelector('span, div, p');
-    const ics = inner ? getComputedStyle(inner) : cs;
-    const pick = (k) => ics[k] || cs[k] || '';
-    const st = navBtnEl.style;
-    const props = [
-      ['fontFamily', 'font-family', pick('fontFamily')],
-      ['fontSize', 'font-size', pick('fontSize')],
-      ['fontWeight', 'font-weight', pick('fontWeight')],
-      ['lineHeight', 'line-height', pick('lineHeight')],
-      ['letterSpacing', 'letter-spacing', pick('letterSpacing')],
-      ['paddingLeft', 'padding-left', cs.paddingLeft],
-      ['paddingRight', 'padding-right', cs.paddingRight],
-      ['paddingTop', 'padding-top', cs.paddingTop],
-      ['paddingBottom', 'padding-bottom', cs.paddingBottom],
-      ['borderRadius', 'border-radius', cs.borderRadius],
-    ];
-    for (const [camel, kebab, val] of props) {
-      if (val) {
-        try { st.setProperty(kebab, val, 'important'); } catch { st[camel] = val; }
-      }
-    }
-    const inColor = pick('color');
-    if (inColor) st.setProperty('--ag-rhine-inactive-color', inColor);
-    if (cs.opacity) st.setProperty('--ag-rhine-inactive-opacity', cs.opacity);
-
-    if (activeRef) {
-      const acs = getComputedStyle(activeRef);
-      const aInner = activeRef.querySelector('span, div, p');
-      const aIcs = aInner ? getComputedStyle(aInner) : acs;
-      if (acs.backgroundColor && acs.backgroundColor !== 'rgba(0, 0, 0, 0)' && acs.backgroundColor !== 'transparent') {
-        st.setProperty('--ag-rhine-active-bg', acs.backgroundColor);
-      }
-      const acCol = aIcs.color || acs.color;
-      if (acCol) st.setProperty('--ag-rhine-active-color', acCol);
-    }
   }
 
   function detectHostTheme() {
@@ -721,36 +697,158 @@ function PANEL_FN(fields) {
     return 'dark';
   }
 
+  function syncNavTypography(preferredAnchor) {
+    const scope = activeSidebar || activeNavList || activeModal;
+    if (!scope || !navBtnEl) return;
+    const theme = detectHostTheme();
+    if (cachedTheme !== theme) {
+      cachedTheme = theme;
+      cachedActiveStyle = null;
+    }
+
+    const btns = getAllSidebarButtons(scope);
+    const nativeBtns = btns.filter((b) => String(b.getAttribute?.('data-testid') || '').startsWith('settings-nav-item-'));
+    const activeRef = nativeBtns.find((b) => isNativeSelected(b)) || null;
+    let unselectedRef = (preferredAnchor && !isNativeSelected(preferredAnchor)) ? preferredAnchor : null;
+    if (!unselectedRef) {
+      unselectedRef = nativeBtns.find((b) => !isNativeSelected(b)) || btns.find((b) => !isNativeSelected(b)) || preferredAnchor || btns[0];
+    }
+
+    const st = navBtnEl.style;
+    if (unselectedRef) {
+      const cs = getComputedStyle(unselectedRef);
+      const inner = unselectedRef.querySelector('span, div, p');
+      const ics = inner ? getComputedStyle(inner) : cs;
+      const svg = unselectedRef.querySelector('svg');
+      const pick = (k) => ics[k] || cs[k] || '';
+      const props = [
+        ['fontFamily', 'font-family', pick('fontFamily')],
+        ['fontSize', 'font-size', pick('fontSize')],
+        ['lineHeight', 'line-height', pick('lineHeight')],
+        ['letterSpacing', 'letter-spacing', pick('letterSpacing')],
+        ['paddingLeft', 'padding-left', cs.paddingLeft],
+        ['paddingRight', 'padding-right', cs.paddingRight],
+        ['paddingTop', 'padding-top', cs.paddingTop],
+        ['paddingBottom', 'padding-bottom', cs.paddingBottom],
+        ['borderRadius', 'border-radius', cs.borderRadius],
+      ];
+      for (const [camel, kebab, val] of props) {
+        if (val) {
+          try { st.setProperty(kebab, val, 'important'); } catch { st[camel] = val; }
+        }
+      }
+      if (cs.gap && cs.gap !== 'normal') {
+        try { st.setProperty('gap', cs.gap, 'important'); } catch {}
+      }
+      const inColor = pick('color');
+      if (inColor) st.setProperty('--ag-rhine-inactive-color', inColor);
+      if (ics.fontWeight) st.setProperty('--ag-rhine-inactive-weight', ics.fontWeight);
+      if (cs.opacity) st.setProperty('--ag-rhine-inactive-opacity', cs.opacity);
+      if (svg) {
+        const sc = getComputedStyle(svg).color;
+        if (sc) st.setProperty('--ag-rhine-icon-color', sc);
+      }
+    }
+
+    // Only capture active style when a real native settings item is selected (and not muted by us).
+    // Ignore translucent tints (e.g. mid-transition hover overlays) in light mode so we never
+    // replace the elevated white pill with a flat gray tint.
+    if (activeRef && !activeRef.hasAttribute('data-rhine-muted')) {
+      const acs = getComputedStyle(activeRef);
+      const aInner = activeRef.querySelector('span, div, p');
+      const aIcs = aInner ? getComputedStyle(aInner) : acs;
+      const bg = acs.backgroundColor || '';
+      const rgbaMatch = bg.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([0-9.]+)\s*\)/i);
+      const isTranslucent = rgbaMatch ? Number(rgbaMatch[1]) < 0.5 : false;
+      if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent' && !(theme === 'light' && isTranslucent)) {
+        cachedActiveStyle = {
+          bg,
+          shadow: acs.boxShadow && acs.boxShadow !== 'none' ? acs.boxShadow : '',
+          color: aIcs.color || acs.color || '',
+          weight: aIcs.fontWeight || acs.fontWeight || '500',
+        };
+      }
+    }
+
+    if (cachedActiveStyle) {
+      st.setProperty('--ag-rhine-active-bg', cachedActiveStyle.bg);
+      if (cachedActiveStyle.shadow) st.setProperty('--ag-rhine-active-shadow', cachedActiveStyle.shadow);
+      if (cachedActiveStyle.color) st.setProperty('--ag-rhine-active-color', cachedActiveStyle.color);
+      st.setProperty('--ag-rhine-active-weight', cachedActiveStyle.weight);
+    } else if (theme === 'light') {
+      st.setProperty('--ag-rhine-active-bg', 'var(--card, #ffffff)');
+      st.setProperty('--ag-rhine-active-shadow', '0 1px 3px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.05)');
+      st.setProperty('--ag-rhine-active-color', 'var(--foreground, #0f172a)');
+      st.setProperty('--ag-rhine-active-weight', '500');
+    } else {
+      st.setProperty('--ag-rhine-active-bg', 'rgba(255, 255, 255, 0.11)');
+      st.setProperty('--ag-rhine-active-shadow', '0 1px 2px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.08)');
+      st.setProperty('--ag-rhine-active-color', 'var(--foreground, #f4f4f6)');
+      st.setProperty('--ag-rhine-active-weight', '500');
+    }
+
+    if (groupHdrEl && activeNavList) {
+      const refH2 = Array.from(activeNavList.querySelectorAll('h2')).find((h) => !groupHdrEl.contains(h));
+      const myH2 = groupHdrEl.querySelector('h2');
+      if (refH2 && myH2) {
+        const hcs = getComputedStyle(refH2);
+        myH2.style.fontSize = hcs.fontSize;
+        myH2.style.fontWeight = hcs.fontWeight;
+        myH2.style.lineHeight = hcs.lineHeight;
+        myH2.style.letterSpacing = hcs.letterSpacing;
+        myH2.style.color = hcs.color;
+        myH2.style.textTransform = hcs.textTransform;
+        if (refH2.parentElement && refH2.parentElement !== activeNavList) {
+          const pcs = getComputedStyle(refH2.parentElement);
+          groupHdrEl.style.padding = '16px 16px 2px';
+          if (pcs.paddingLeft) groupHdrEl.style.paddingLeft = pcs.paddingLeft;
+          if (pcs.paddingRight) groupHdrEl.style.paddingRight = pcs.paddingRight;
+        }
+      }
+    }
+  }
+
   function syncTheme() {
     if (!pageEl) return;
     const theme = detectHostTheme();
     pageEl.setAttribute('data-theme', theme);
+    // Defer accent & font completely to the host / sibling host-settings layer.
+    const cmPage = document.getElementById('ag-cm-host-settings-page');
     const cmHost = document.getElementById('ag-context-meter');
-    const cmAccent = cmHost?.style?.getPropertyValue('--ag-host-accent')?.trim();
+    const readVar = (el, name) => el?.style?.getPropertyValue(name)?.trim() || '';
     const hostPrimary = getComputedStyle(document.body).getPropertyValue('--primary').trim();
-    const accent = cmAccent || hostPrimary || '#3274f6';
+    const hostPrimaryFg = getComputedStyle(document.body).getPropertyValue('--primary-foreground').trim();
+    const accent = readVar(cmPage, '--ag-host-accent') || readVar(cmHost, '--ag-host-accent') || hostPrimary || (theme === 'light' ? '#0f172a' : '#f4f4f6');
+    const accentFg = readVar(cmPage, '--ag-host-accent-fg') || readVar(cmHost, '--ag-host-accent-fg') || hostPrimaryFg || (theme === 'light' ? '#ffffff' : '#0f172a');
+    const hostFont = readVar(cmPage, '--ag-host-font-family') || getComputedStyle(document.body).fontFamily;
     pageEl.style.setProperty('--ag-host-accent', accent);
-    try {
-      const mBg = activeModal ? getComputedStyle(activeModal).backgroundColor : '';
-      if (mBg && mBg !== 'rgba(0, 0, 0, 0)' && mBg !== 'transparent') {
-        pageEl.style.setProperty('--ag-rhine-modal-bg', mBg);
-      } else {
-        pageEl.style.removeProperty('--ag-rhine-modal-bg');
-      }
-    } catch {}
+    pageEl.style.setProperty('--ag-host-accent-fg', accentFg);
+    if (hostFont) pageEl.style.setProperty('--ag-host-font-family', hostFont);
+    pageEl.style.removeProperty('--ag-rhine-modal-bg');
   }
 
   function setStatus(text, tone) {
     if (!pageEl || !pageEl.__status) return;
     pageEl.__status.textContent = text || '';
     pageEl.__status.setAttribute('data-tone', tone || '');
+    if (pageEl.__statusWrap) pageEl.__statusWrap.setAttribute('data-tone', tone || '');
   }
 
   function updateDirtyFlag(nextDirty) {
     dirty = Boolean(nextDirty);
     if (pageEl && pageEl.__btnSave) {
       pageEl.__btnSave.textContent = dirty ? '保存*' : '保存';
+      pageEl.__btnSave.classList.toggle('is-dirty', dirty);
     }
+  }
+
+  function paintRangeProgress(el) {
+    if (!el || el.type !== 'range') return;
+    const min = Number(el.min || 0);
+    const max = Number(el.max || 100);
+    const val = Number(el.value || 0);
+    const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+    el.style.setProperty('--ag-range-pct', pct + '%');
   }
 
   function buildPageElement() {
@@ -761,15 +859,13 @@ function PANEL_FN(fields) {
     wrap.setAttribute('aria-label', 'Rhine 启动动画设置');
     wrap.tabIndex = 0;
     wrap.hidden = true;
-    wrap.addEventListener('scroll', () => {
-      if (hostSelected) savedPageScrollTop = wrap.scrollTop;
-    }, { passive: true });
 
     const shadow = wrap.attachShadow({ mode: 'open' });
     const style = document.createElement('style');
     style.textContent = `
       :host {
-        display: block !important;
+        display: flex !important;
+        flex-direction: column !important;
         position: relative;
         box-sizing: border-box !important;
         width: 100% !important;
@@ -779,15 +875,14 @@ function PANEL_FN(fields) {
         min-height: 0 !important;
         margin: 0 !important;
         padding: 0 !important;
-        overflow-y: auto !important;
-        overflow-x: hidden !important;
-        scrollbar-gutter: stable;
-        background: transparent;
-        color: var(--foreground, #ececef);
-        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+        overflow: hidden !important;
+        background: var(--ag-ns-bg-content);
+        color: var(--ag-ns-text-primary);
+        font-family: var(--ag-host-font-family, "Google Sans Flex", "Google Sans", Inter, "Segoe UI Variable", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif);
         font-size: 13px;
         line-height: 1.45;
         -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
         -webkit-app-region: no-drag;
         app-region: no-drag;
       }
@@ -796,25 +891,30 @@ function PANEL_FN(fields) {
 
       :host, :host([data-theme="dark"]) {
         --ag-ns-bg-content: var(--background, #18181b);
-        --ag-ns-bg-card: transparent;
-        --ag-ns-bg-card-subtle: rgba(255, 255, 255, 0.025);
-        --ag-ns-bg-seg-track: var(--secondary, rgba(255, 255, 255, 0.06));
-        --ag-ns-bg-seg-active: var(--card, rgba(255, 255, 255, 0.14));
-        --ag-ns-bg-btn: var(--secondary, rgba(255, 255, 255, 0.07));
-        --ag-ns-bg-btn-hover: rgba(255, 255, 255, 0.12);
-        --ag-ns-bg-input: var(--input, rgba(255, 255, 255, 0.05));
+        --ag-ns-bg-card: rgba(255, 255, 255, 0.025);
+        --ag-ns-bg-card-subtle: rgba(255, 255, 255, 0.035);
+        --ag-ns-bg-seg-track: transparent;
+        --ag-ns-seg-track-border: rgba(255, 255, 255, 0.10);
+        --ag-ns-bg-seg-active: rgba(255, 255, 255, 0.11);
+        --ag-ns-seg-shadow: 0 1px 2px rgba(0, 0, 0, 0.36), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+        --ag-ns-bg-btn: rgba(255, 255, 255, 0.05);
+        --ag-ns-bg-btn-hover: rgba(255, 255, 255, 0.10);
+        --ag-ns-bg-input: var(--input, rgba(255, 255, 255, 0.04));
         --ag-ns-bg-opt: #232329;
-        --ag-ns-switch-off: rgba(255, 255, 255, 0.22);
+        --ag-ns-switch-off: rgba(255, 255, 255, 0.18);
         --ag-ns-switch-off-border: rgba(255, 255, 255, 0.14);
         --ag-ns-switch-knob: #ffffff;
-        --ag-ns-border-card: var(--border, #26262a);
-        --ag-ns-border-divider: var(--border, rgba(255, 255, 255, 0.08));
-        --ag-ns-border-control: var(--border, rgba(255, 255, 255, 0.14));
+        --ag-ns-range-track: rgba(255, 255, 255, 0.16);
+        --ag-ns-border-card: var(--border, rgba(255, 255, 255, 0.09));
+        --ag-ns-border-divider: var(--border, rgba(255, 255, 255, 0.075));
+        --ag-ns-border-control: var(--border, rgba(255, 255, 255, 0.13));
+        --ag-ns-card-shadow: none;
         --ag-ns-text-primary: var(--foreground, #f4f4f6);
         --ag-ns-text-secondary: var(--secondary-foreground, #d4d4d8);
         --ag-ns-text-muted: var(--muted-foreground, #90909a);
-        --ag-ns-seg-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-        --ag-ns-accent: var(--ag-host-accent, var(--primary, #3274f6));
+        --ag-ns-tab-text: rgba(228, 232, 242, 0.68);
+        --ag-ns-accent: var(--ag-host-accent, var(--primary, #f4f4f6));
+        --ag-ns-accent-fg: var(--ag-host-accent-fg, #0f172a);
         --ag-ns-ok: #10b981;
         --ag-ns-warn: #f59e0b;
         --ag-ns-danger: #ef4444;
@@ -824,183 +924,154 @@ function PANEL_FN(fields) {
         --ag-ns-bg-content: var(--background, #f4f7fb);
         --ag-ns-bg-card: var(--card, #ffffff);
         --ag-ns-bg-card-subtle: rgba(15, 23, 42, 0.02);
-        --ag-ns-bg-seg-track: var(--secondary, #e9eff8);
+        --ag-ns-bg-seg-track: transparent;
+        --ag-ns-seg-track-border: rgba(15, 23, 42, 0.085);
         --ag-ns-bg-seg-active: var(--card, #ffffff);
+        --ag-ns-seg-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.05);
         --ag-ns-bg-btn: var(--card, #ffffff);
         --ag-ns-bg-btn-hover: var(--muted, #ecf1f9);
         --ag-ns-bg-input: var(--card, #ffffff);
         --ag-ns-bg-opt: #ffffff;
-        --ag-ns-switch-off: #c7c7cc;
-        --ag-ns-switch-off-border: #aeaeb2;
+        --ag-ns-switch-off: rgba(15, 23, 42, 0.16);
+        --ag-ns-switch-off-border: rgba(15, 23, 42, 0.12);
         --ag-ns-switch-knob: #ffffff;
-        --ag-ns-border-card: var(--border, rgba(15, 23, 42, 0.11));
-        --ag-ns-border-divider: var(--border, rgba(15, 23, 42, 0.08));
-        --ag-ns-border-control: var(--border, rgba(15, 23, 42, 0.16));
+        --ag-ns-range-track: rgba(15, 23, 42, 0.12);
+        --ag-ns-border-card: var(--border, rgba(15, 23, 42, 0.094));
+        --ag-ns-border-divider: var(--border, rgba(15, 23, 42, 0.075));
+        --ag-ns-border-control: var(--border, rgba(15, 23, 42, 0.12));
+        --ag-ns-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
         --ag-ns-text-primary: var(--foreground, #0f172a);
         --ag-ns-text-secondary: var(--secondary-foreground, #334155);
         --ag-ns-text-muted: var(--muted-foreground, #4b5b73);
-        --ag-ns-seg-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
-        --ag-ns-accent: var(--ag-host-accent, var(--primary, #2563eb));
+        --ag-ns-tab-text: rgba(15, 23, 42, 0.64);
+        --ag-ns-accent: var(--ag-host-accent, var(--primary, #0f172a));
+        --ag-ns-accent-fg: var(--ag-host-accent-fg, #ffffff);
         --ag-ns-ok: #059669;
         --ag-ns-warn: #d97706;
         --ag-ns-danger: #dc2626;
       }
 
-      :host::-webkit-scrollbar { width: 8px; }
-      :host::-webkit-scrollbar-track { background: transparent; }
-      :host::-webkit-scrollbar-thumb {
-        background: rgba(128, 128, 128, 0.28); border-radius: 999px;
-        border: 2px solid transparent; background-clip: padding-box;
+      .ag-rhine-scroll {
+        flex: 1 1 0%;
+        min-height: 0;
+        width: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-gutter: stable;
+        background: var(--ag-ns-bg-content);
       }
-      :host::-webkit-scrollbar-thumb:hover {
-        background: rgba(128, 128, 128, 0.45); border: 2px solid transparent; background-clip: padding-box;
+      .ag-rhine-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+      .ag-rhine-scroll::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+      .ag-rhine-scroll::-webkit-scrollbar-track { background: transparent; }
+      .ag-rhine-scroll::-webkit-scrollbar-thumb {
+        background: rgba(140, 140, 156, 0.28);
+        border-radius: 999px;
+      }
+      .ag-rhine-scroll::-webkit-scrollbar-thumb:hover {
+        background: rgba(140, 140, 156, 0.46);
+      }
+      :host([data-theme="light"]) .ag-rhine-scroll::-webkit-scrollbar-thumb {
+        background: rgba(15, 23, 42, 0.20);
+      }
+      :host([data-theme="light"]) .ag-rhine-scroll::-webkit-scrollbar-thumb:hover {
+        background: rgba(15, 23, 42, 0.34);
       }
 
       .ag-ns-page {
         position: relative;
         width: 100%;
-        max-width: 672px;
+        max-width: 820px;
         margin: 0 auto;
-        padding: 0 24px 52px;
+        padding: 28px 46px 28px 24px;
         color: var(--ag-ns-text-primary);
       }
 
-      .ag-rhine-sticky {
-        position: sticky;
-        top: 0;
-        z-index: 20;
-        background: var(--ag-rhine-modal-bg, var(--ag-ns-bg-content));
-        padding: 24px 0 12px;
-        margin: 0 0 16px;
-        border-bottom: 1px solid var(--ag-ns-border-divider);
-      }
-
       .ag-ns-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
-        margin: 0 0 12px;
+        margin: 0 0 18px;
+        padding-inline-end: 24px;
       }
-      .ag-ns-title-wrap { min-width: 200px; flex: 1 1 240px; }
       .ag-ns-title {
         margin: 0;
-        font-size: 20px;
-        font-weight: 600;
+        font-size: 22px;
+        font-weight: 500;
         line-height: 1.3;
         letter-spacing: -0.015em;
         color: var(--ag-ns-text-primary);
       }
       .ag-ns-subtitle {
         margin: 4px 0 0;
-        font-size: 12.5px;
+        font-size: 13px;
         line-height: 1.45;
         color: var(--ag-ns-text-muted);
       }
 
-      .ag-ns-actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
+      .ag-ns-tabs-sticky {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        margin: 0 -24px 16px -24px;
+        padding: 12px 24px 12px 24px;
+        background: var(--ag-ns-bg-content);
+        border-bottom: 1px solid transparent;
+        transition: border-color 140ms ease;
       }
-      .ag-ns-btn {
-        height: 30px;
-        padding: 0 12px;
-        border-radius: 999px;
-        border: 1px solid var(--ag-ns-border-control);
-        background: var(--ag-ns-bg-btn);
-        color: var(--ag-ns-text-primary);
-        font-family: inherit;
-        font-size: 12px;
-        font-weight: 500;
-        line-height: 1;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        white-space: nowrap;
-        transition: background-color 130ms ease, border-color 130ms ease, filter 130ms ease, transform 100ms ease;
+      .ag-ns-tabs-sticky.is-stuck {
+        border-bottom-color: var(--ag-ns-border-divider);
       }
-      .ag-ns-btn:hover:not(:disabled) { background: var(--ag-ns-bg-btn-hover); }
-      .ag-ns-btn:active:not(:disabled) { transform: scale(0.97); }
-      .ag-ns-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-      .ag-ns-btn.is-primary {
-        background: var(--ag-ns-accent);
-        border-color: var(--ag-ns-accent);
-        color: #ffffff;
-        font-weight: 600;
-      }
-      .ag-ns-btn.is-primary:hover:not(:disabled) { filter: brightness(0.95); background: var(--ag-ns-accent); }
-      .ag-ns-btn.is-danger-arm {
-        border-color: var(--ag-ns-danger);
-        color: var(--ag-ns-danger);
-        background: color-mix(in srgb, var(--ag-ns-danger) 10%, transparent);
-      }
-
-      .ag-rhine-subbar {
+      .ag-ns-tabs-track {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        flex-wrap: wrap;
-      }
-
-      .ag-ns-seg {
-        display: inline-flex;
-        align-items: center;
-        flex-wrap: wrap;
-        padding: 2px;
         gap: 2px;
+        width: 100%;
+        padding: 4px;
         border-radius: 999px;
-        border: 1px solid var(--ag-ns-border-control);
         background: var(--ag-ns-bg-seg-track);
+        box-shadow: inset 0 0 0 1px var(--ag-ns-seg-track-border);
       }
       .ag-ns-seg-btn {
+        flex: 1 0 auto;
         border: none;
         background: transparent;
-        color: var(--ag-ns-text-muted);
+        color: var(--ag-ns-tab-text);
         font-family: inherit;
-        font-size: 12px;
-        font-weight: 500;
-        line-height: 1;
-        padding: 5px 10px;
+        font-size: 12.5px;
+        font-weight: 400;
+        line-height: 1.25;
+        padding: 7px 10px;
         border-radius: 999px;
         cursor: pointer;
         white-space: nowrap;
-        transition: color 130ms ease, background-color 130ms ease;
+        text-align: center;
+        outline: none;
+        transition: color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
       }
       .ag-ns-seg-btn:hover { color: var(--ag-ns-text-primary); }
       .ag-ns-seg-btn.is-active {
         background: var(--ag-ns-bg-seg-active);
         color: var(--ag-ns-text-primary);
+        font-weight: 500;
         box-shadow: var(--ag-ns-seg-shadow);
       }
-
-      .ag-rhine-status {
-        font-size: 12px;
-        color: var(--ag-ns-text-muted);
-        white-space: nowrap;
-        margin-left: auto;
+      .ag-ns-seg-btn:focus-visible {
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--ag-ns-text-primary) 18%, transparent);
       }
-      .ag-rhine-status[data-tone="ok"] { color: var(--ag-ns-ok); }
-      .ag-rhine-status[data-tone="warn"] { color: var(--ag-ns-warn); }
-      .ag-rhine-status[data-tone="error"] { color: var(--ag-ns-danger); }
 
       .ag-ns-group { margin: 0 0 20px; }
+      .ag-ns-group:last-child { margin-bottom: 4px; }
       .ag-ns-group[hidden] { display: none !important; }
       .ag-ns-group-title {
         margin: 0 0 8px 2px;
-        font-size: 12.5px;
-        font-weight: 600;
+        font-size: 13px;
+        font-weight: 500;
         line-height: 1.4;
-        color: var(--ag-ns-text-muted);
+        color: var(--ag-ns-text-primary);
       }
       .ag-ns-card {
         border-radius: 12px;
         border: 1px solid var(--ag-ns-border-card);
         background: var(--ag-ns-bg-card);
+        box-shadow: var(--ag-ns-card-shadow);
+        overflow: hidden;
       }
       .ag-ns-row {
         display: flex;
@@ -1011,16 +1082,17 @@ function PANEL_FN(fields) {
         border-top: 1px solid var(--ag-ns-border-divider);
         transition: background-color 120ms ease;
       }
-      .ag-ns-row:first-child { border-top: none; border-top-left-radius: 11px; border-top-right-radius: 11px; }
-      .ag-ns-row:last-child { border-bottom-left-radius: 11px; border-bottom-right-radius: 11px; }
+      .ag-ns-row:first-child { border-top: none; }
       .ag-ns-row.is-switch-row { cursor: pointer; }
       .ag-ns-row.is-switch-row:hover { background: var(--ag-ns-bg-card-subtle); }
+      .ag-ns-row.is-dimmed { opacity: 0.48; }
+      .ag-ns-row.is-dimmed input, .ag-ns-row.is-dimmed select, .ag-ns-row.is-dimmed button { cursor: not-allowed; }
 
       .ag-ns-row-text { min-width: 160px; flex: 1 1 0%; }
       .ag-ns-row-title {
         font-size: 13.5px;
-        font-weight: 500;
-        line-height: 1.38;
+        font-weight: 450;
+        line-height: 1.4;
         color: var(--ag-ns-text-primary);
       }
       .ag-ns-row-desc {
@@ -1043,7 +1115,7 @@ function PANEL_FN(fields) {
       .ag-ns-switch {
         position: relative;
         display: inline-block;
-        width: 40px;
+        width: 38px;
         height: 22px;
         border-radius: 999px;
         border: 0;
@@ -1052,6 +1124,7 @@ function PANEL_FN(fields) {
         padding: 0;
         cursor: pointer;
         flex: 0 0 auto;
+        outline: none;
         transition: background-color 160ms ease, box-shadow 160ms ease;
       }
       .ag-ns-switch::after {
@@ -1063,7 +1136,7 @@ function PANEL_FN(fields) {
         height: 18px;
         border-radius: 999px;
         background: var(--ag-ns-switch-knob);
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
         transform: translateX(0);
         transition: transform 160ms cubic-bezier(0.22, 1.2, 0.36, 1);
       }
@@ -1072,11 +1145,14 @@ function PANEL_FN(fields) {
         box-shadow: none;
       }
       .ag-ns-switch.is-on::after, .ag-ns-switch[aria-checked="true"]::after {
-        transform: translateX(18px);
+        transform: translateX(16px);
+      }
+      .ag-ns-switch:focus-visible {
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--ag-ns-accent) 28%, transparent);
       }
 
       .ag-ns-input, .ag-ns-select {
-        height: 30px;
+        height: 32px;
         padding: 0 10px;
         border-radius: 8px;
         border: 1px solid var(--ag-ns-border-control);
@@ -1086,27 +1162,52 @@ function PANEL_FN(fields) {
         font-size: 12.5px;
         line-height: 1;
         outline: none;
+        transition: border-color 130ms ease, box-shadow 130ms ease;
       }
-      .ag-ns-input { width: 200px; max-width: 100%; }
-      .ag-ns-select { min-width: 148px; cursor: pointer; }
+      .ag-ns-input { width: 196px; max-width: 100%; }
+      .ag-ns-select { min-width: 146px; cursor: pointer; }
       .ag-ns-select option { background: var(--ag-ns-bg-opt); color: var(--ag-ns-text-primary); }
       .ag-ns-input:focus, .ag-ns-select:focus {
         border-color: var(--ag-ns-accent);
-        box-shadow: 0 0 0 2px color-mix(in srgb, var(--ag-ns-accent) 22%, transparent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--ag-ns-accent) 18%, transparent);
       }
 
       .ag-ns-range-wrap {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
       }
       .ag-ns-range {
-        width: 148px;
-        accent-color: var(--ag-ns-accent);
+        -webkit-appearance: none;
+        appearance: none;
+        width: 144px;
+        height: 4px;
+        border-radius: 999px;
+        background: linear-gradient(
+          to right,
+          var(--ag-ns-accent) 0%,
+          var(--ag-ns-accent) var(--ag-range-pct, 0%),
+          var(--ag-ns-range-track) var(--ag-range-pct, 0%),
+          var(--ag-ns-range-track) 100%
+        );
+        outline: none;
         cursor: pointer;
       }
+      .ag-ns-range::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 14px;
+        height: 14px;
+        border-radius: 999px;
+        background: var(--ag-ns-switch-knob);
+        border: 1.5px solid var(--ag-ns-accent);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.20);
+        cursor: pointer;
+        transition: transform 120ms ease;
+      }
+      .ag-ns-range::-webkit-slider-thumb:hover { transform: scale(1.08); }
       .ag-ns-val {
-        min-width: 52px;
+        min-width: 50px;
         text-align: right;
         font-size: 12px;
         font-variant-numeric: tabular-nums;
@@ -1119,7 +1220,7 @@ function PANEL_FN(fields) {
         gap: 8px;
       }
       .ag-ns-color {
-        width: 44px;
+        width: 40px;
         height: 28px;
         padding: 2px;
         border-radius: 7px;
@@ -1134,66 +1235,147 @@ function PANEL_FN(fields) {
         min-width: 58px;
       }
 
-      @media (max-width: 520px) {
+      .ag-rhine-footer {
+        flex: 0 0 auto;
+        width: 100%;
+        background: var(--ag-ns-bg-content);
+        border-top: 1px solid var(--ag-ns-border-divider);
+      }
+      .ag-rhine-footer-inner {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 10px 46px 10px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .ag-rhine-status-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+      .ag-rhine-status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--ag-ns-text-muted);
+        opacity: 0.45;
+        flex: 0 0 auto;
+      }
+      .ag-rhine-status-wrap:has(.ag-rhine-status:empty) .ag-rhine-status-dot { display: none; }
+      .ag-rhine-status-wrap[data-tone="ok"] .ag-rhine-status-dot { background: var(--ag-ns-ok); opacity: 1; }
+      .ag-rhine-status-wrap[data-tone="warn"] .ag-rhine-status-dot { background: var(--ag-ns-warn); opacity: 1; }
+      .ag-rhine-status-wrap[data-tone="error"] .ag-rhine-status-dot { background: var(--ag-ns-danger); opacity: 1; }
+      .ag-rhine-status {
+        font-size: 12px;
+        color: var(--ag-ns-text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .ag-rhine-status[data-tone="ok"] { color: var(--ag-ns-ok); }
+      .ag-rhine-status[data-tone="warn"] { color: var(--ag-ns-warn); }
+      .ag-rhine-status[data-tone="error"] { color: var(--ag-ns-danger); }
+
+      .ag-ns-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+      }
+      .ag-ns-btn {
+        height: 30px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid var(--ag-ns-border-control);
+        background: var(--ag-ns-bg-btn);
+        color: var(--ag-ns-text-primary);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        white-space: nowrap;
+        outline: none;
+        transition: background-color 130ms ease, border-color 130ms ease, opacity 130ms ease, filter 130ms ease, transform 100ms ease;
+      }
+      .ag-ns-btn:hover:not(:disabled) { background: var(--ag-ns-bg-btn-hover); }
+      .ag-ns-btn:active:not(:disabled) { transform: scale(0.97); }
+      .ag-ns-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+      .ag-ns-btn:focus-visible {
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--ag-ns-accent) 22%, transparent);
+      }
+      .ag-ns-btn.is-ghost {
+        background: transparent;
+        border-color: transparent;
+        color: var(--ag-ns-text-muted);
+      }
+      .ag-ns-btn.is-ghost:hover:not(:disabled) {
+        background: var(--ag-ns-bg-btn-hover);
+        color: var(--ag-ns-text-primary);
+      }
+      .ag-ns-btn.is-primary {
+        background: var(--ag-ns-accent);
+        border-color: var(--ag-ns-accent);
+        color: var(--ag-ns-accent-fg);
+        opacity: 0.86;
+      }
+      .ag-ns-btn.is-primary.is-dirty {
+        opacity: 1;
+      }
+      .ag-ns-btn.is-primary:hover:not(:disabled) {
+        filter: brightness(0.94);
+        background: var(--ag-ns-accent);
+        opacity: 1;
+      }
+      .ag-ns-btn.is-danger-arm {
+        border-color: var(--ag-ns-danger);
+        color: var(--ag-ns-danger);
+        background: color-mix(in srgb, var(--ag-ns-danger) 10%, transparent);
+      }
+
+      @media (max-width: 580px) {
+        .ag-ns-page { padding: 24px 20px 24px 18px; }
+        .ag-ns-header { padding-inline-end: 36px; }
+        .ag-ns-tabs-sticky { margin: 0 -18px 14px; padding: 10px 18px; }
+        .ag-ns-tabs-track { flex-wrap: wrap; border-radius: 14px; }
         .ag-ns-row { flex-direction: column; align-items: stretch; gap: 8px; }
         .ag-ns-control { justify-content: flex-start; max-width: none; }
         .ag-ns-input { width: 100%; }
+        .ag-rhine-footer-inner { padding: 10px 18px; }
       }
     `;
     shadow.appendChild(style);
 
+    const scroller = document.createElement('div');
+    scroller.className = 'ag-rhine-scroll';
+
     const page = document.createElement('div');
     page.className = 'ag-ns-page';
 
-    const sticky = document.createElement('div');
-    sticky.className = 'ag-rhine-sticky';
-
     const header = document.createElement('div');
     header.className = 'ag-ns-header';
-
-    const titleWrap = document.createElement('div');
-    titleWrap.className = 'ag-ns-title-wrap';
     const h1 = document.createElement('h1');
     h1.className = 'ag-ns-title';
     h1.textContent = 'Rhine 启动动画';
     const psub = document.createElement('p');
     psub.className = 'ag-ns-subtitle';
     psub.textContent = '配置 Antigravity 启动动画，参数与 DSH 同步。';
-    titleWrap.appendChild(h1);
-    titleWrap.appendChild(psub);
+    header.appendChild(h1);
+    header.appendChild(psub);
+    page.appendChild(header);
 
-    const actions = document.createElement('div');
-    actions.className = 'ag-ns-actions';
-    const bSave = document.createElement('button');
-    bSave.type = 'button';
-    bSave.className = 'ag-ns-btn is-primary';
-    bSave.textContent = '保存';
-    const bPreview = document.createElement('button');
-    bPreview.type = 'button';
-    bPreview.className = 'ag-ns-btn';
-    bPreview.textContent = '立即预览';
-    const bImport = document.createElement('button');
-    bImport.type = 'button';
-    bImport.className = 'ag-ns-btn';
-    bImport.textContent = '从 DSH 导入';
-    const bReset = document.createElement('button');
-    bReset.type = 'button';
-    bReset.className = 'ag-ns-btn';
-    bReset.textContent = '恢复默认';
-
-    actions.appendChild(bSave);
-    actions.appendChild(bPreview);
-    actions.appendChild(bImport);
-    actions.appendChild(bReset);
-
-    header.appendChild(titleWrap);
-    header.appendChild(actions);
-
-    const subbar = document.createElement('div');
-    subbar.className = 'ag-rhine-subbar';
-
+    const tabsSticky = document.createElement('div');
+    tabsSticky.className = 'ag-ns-tabs-sticky';
     const seg = document.createElement('div');
-    seg.className = 'ag-ns-seg';
+    seg.className = 'ag-ns-tabs-track';
     const cats = [['all', '全部']];
     for (const f of fields) {
       if (!cats.some((c) => c[0] === f.gKey)) cats.push([f.gKey, f.g]);
@@ -1207,7 +1389,8 @@ function PANEL_FN(fields) {
       for (const [gk, ge] of Object.entries(groupEls)) {
         ge.hidden = key !== 'all' && gk !== key;
       }
-      wrap.scrollTop = 0;
+      scroller.scrollTop = 0;
+      tabsSticky.classList.remove('is-stuck');
     };
 
     for (const [k, label] of cats) {
@@ -1220,17 +1403,13 @@ function PANEL_FN(fields) {
       seg.appendChild(sb);
       segBtns.push(sb);
     }
+    tabsSticky.appendChild(seg);
+    page.appendChild(tabsSticky);
 
-    const statusEl = document.createElement('div');
-    statusEl.id = 'ag-rhine-status';
-    statusEl.className = 'ag-rhine-status';
-
-    subbar.appendChild(seg);
-    subbar.appendChild(statusEl);
-
-    sticky.appendChild(header);
-    sticky.appendChild(subbar);
-    page.appendChild(sticky);
+    scroller.addEventListener('scroll', () => {
+      if (hostSelected) savedPageScrollTop = scroller.scrollTop;
+      tabsSticky.classList.toggle('is-stuck', scroller.scrollTop > 60);
+    }, { passive: true });
 
     const controls = {};
     const seenGroups = [];
@@ -1254,6 +1433,7 @@ function PANEL_FN(fields) {
       for (const f of fields.filter((x) => x.gKey === grp.gKey)) {
         const row = document.createElement('div');
         row.className = 'ag-ns-row' + (f.t === 'bool' ? ' is-switch-row' : '');
+        row.dataset.fieldKey = f.k;
 
         const textWrap = document.createElement('div');
         textWrap.className = 'ag-ns-row-text';
@@ -1274,6 +1454,7 @@ function PANEL_FN(fields) {
 
         const onUserEdit = () => {
           updateDirtyFlag(true);
+          syncDependentRows();
           setStatus('有未保存修改', 'warn');
         };
 
@@ -1326,11 +1507,13 @@ function PANEL_FN(fields) {
             const n = Number(el.value);
             vv.textContent = f.percent
               ? Math.round(n * 100) + '%'
-              : (f.unit === 'px' || f.unit === 'ms' ? n + ' ' + f.unit : (f.unit ? n.toFixed(2) + ' ' + f.unit : String(n)));
+              : (f.unit === 'px' || f.unit === 'ms' ? n + ' ' + f.unit : (f.unit === '%' ? n + '%' : (f.unit ? n.toFixed(2) + ' ' + f.unit : String(n))));
+            paintRangeProgress(el);
           };
           el.__setVal = (v) => { el.value = v; upd(); };
           el.__getVal = () => Number(el.value);
           el.addEventListener('input', () => { upd(); onUserEdit(); });
+          paintRangeProgress(el);
           rWrap.appendChild(el);
           rWrap.appendChild(vv);
           ctl.appendChild(rWrap);
@@ -1371,11 +1554,59 @@ function PANEL_FN(fields) {
       groupEls[grp.gKey] = gSection;
     }
 
-    shadow.appendChild(page);
+    scroller.appendChild(page);
+    shadow.appendChild(scroller);
+
+    const footer = document.createElement('footer');
+    footer.className = 'ag-rhine-footer';
+    const footerInner = document.createElement('div');
+    footerInner.className = 'ag-rhine-footer-inner';
+
+    const statusWrap = document.createElement('div');
+    statusWrap.className = 'ag-rhine-status-wrap';
+    const statusDot = document.createElement('span');
+    statusDot.className = 'ag-rhine-status-dot';
+    const statusEl = document.createElement('div');
+    statusEl.id = 'ag-rhine-status';
+    statusEl.className = 'ag-rhine-status';
+    statusWrap.appendChild(statusDot);
+    statusWrap.appendChild(statusEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'ag-ns-actions';
+    const bReset = document.createElement('button');
+    bReset.type = 'button';
+    bReset.className = 'ag-ns-btn is-ghost';
+    bReset.textContent = '恢复默认';
+    const bImport = document.createElement('button');
+    bImport.type = 'button';
+    bImport.className = 'ag-ns-btn';
+    bImport.textContent = '从 DSH 导入';
+    const bPreview = document.createElement('button');
+    bPreview.type = 'button';
+    bPreview.className = 'ag-ns-btn';
+    bPreview.textContent = '立即预览';
+    const bSave = document.createElement('button');
+    bSave.type = 'button';
+    bSave.className = 'ag-ns-btn is-primary';
+    bSave.textContent = '保存';
+
+    actions.appendChild(bReset);
+    actions.appendChild(bImport);
+    actions.appendChild(bPreview);
+    actions.appendChild(bSave);
+
+    footerInner.appendChild(statusWrap);
+    footerInner.appendChild(actions);
+    footer.appendChild(footerInner);
+    shadow.appendChild(footer);
 
     wrap.__shadow = shadow;
+    wrap.__scroller = scroller;
+    wrap.__tabsSticky = tabsSticky;
     wrap.__controls = controls;
     wrap.__status = statusEl;
+    wrap.__statusWrap = statusWrap;
     wrap.__btnSave = bSave;
     wrap.__btnPreview = bPreview;
     wrap.__btnImport = bImport;
@@ -1386,23 +1617,45 @@ function PANEL_FN(fields) {
       bPreview.disabled = true;
       bridge('preview', { config: collectConfig() });
     });
-    bImport.addEventListener('click', () => bridge('importDsh'));
+    bImport.addEventListener('click', () => {
+      if (!importPendingConfirm) {
+        importPendingConfirm = true;
+        bImport.classList.add('is-danger-arm');
+        bImport.textContent = '点此确认覆盖';
+        setStatus('4 秒内再次点击以从 DSH 覆盖导入', 'warn');
+        importConfirmTimer = setTimeout(() => {
+          importPendingConfirm = false;
+          bImport.classList.remove('is-danger-arm');
+          bImport.textContent = '从 DSH 导入';
+        }, 4000);
+        return;
+      }
+      clearTimeout(importConfirmTimer);
+      importPendingConfirm = false;
+      bImport.classList.remove('is-danger-arm');
+      bImport.textContent = '从 DSH 导入';
+      bridge('importDsh');
+    });
     bReset.addEventListener('click', () => {
       if (!resetPendingConfirm) {
         resetPendingConfirm = true;
+        bReset.classList.remove('is-ghost');
         bReset.classList.add('is-danger-arm');
         bReset.textContent = '点此确认重置';
         setStatus('4 秒内再次点击确认恢复默认', 'warn');
         resetConfirmTimer = setTimeout(() => {
           resetPendingConfirm = false;
           bReset.classList.remove('is-danger-arm');
+          bReset.classList.add('is-ghost');
           bReset.textContent = '恢复默认';
         }, 4000);
         return;
       }
       clearTimeout(resetConfirmTimer);
+      clearTimeout(importConfirmTimer);
       resetPendingConfirm = false;
       bReset.classList.remove('is-danger-arm');
+      bReset.classList.add('is-ghost');
       bReset.textContent = '恢复默认';
       bridge('reset');
     });
@@ -1412,6 +1665,19 @@ function PANEL_FN(fields) {
 
   const pageEl = buildPageElement();
 
+  const TTS_ONLY_KEYS = ['voiceLang', 'voiceRate', 'voicePitch', 'voiceLead'];
+  function syncDependentRows() {
+    const vOn = pageEl.__controls.voice?.__getVal?.() !== false;
+    const isTts = pageEl.__controls.voiceSource?.__getVal?.() === 'tts';
+    const ttsActive = vOn && isTts;
+    for (const k of TTS_ONLY_KEYS) {
+      const el = pageEl.__controls[k];
+      const row = el?.closest?.('.ag-ns-row');
+      if (el) el.disabled = !ttsActive;
+      if (row) row.classList.toggle('is-dimmed', !ttsActive);
+    }
+  }
+
   function collectConfig() {
     const out = {};
     for (const f of fields) {
@@ -1420,7 +1686,12 @@ function PANEL_FN(fields) {
         out[f.k] = el.__getVal();
       }
     }
-    return Object.assign({}, known, out);
+    const merged = Object.assign({}, known, out);
+    // Ensure cold-start renderer.js actually uses the custom accent color when edited.
+    if (typeof out.accentColor === 'string' && out.accentColor.toLowerCase() !== String(known.accentColor || '').toLowerCase()) {
+      merged.accent = 'custom';
+    }
+    return merged;
   }
 
   function paintConfig(cfg) {
@@ -1430,6 +1701,7 @@ function PANEL_FN(fields) {
       if (!el || typeof el.__setVal !== 'function') continue;
       if (known[f.k] !== undefined) el.__setVal(known[f.k]);
     }
+    syncDependentRows();
     updateDirtyFlag(false);
   }
 
@@ -1510,7 +1782,7 @@ function PANEL_FN(fields) {
         else b.removeAttribute('data-rhine-muted');
       }
     }
-    syncNavTypography(activeNavList?.querySelector('[data-testid="settings-nav-item-Browser"]'));
+    syncNavTypography(activeSidebar?.querySelector('[data-testid="settings-nav-item-Browser"]'));
   }
 
   function deactivate(opts = {}) {
@@ -1521,7 +1793,7 @@ function PANEL_FN(fields) {
       syncNavVisualState(false);
       return;
     }
-    if (typeof pageEl.scrollTop === 'number') savedPageScrollTop = pageEl.scrollTop;
+    if (pageEl.__scroller) savedPageScrollTop = pageEl.__scroller.scrollTop;
     hostSelected = false;
     pageEl.hidden = true;
     pageEl.style.removeProperty('display');
@@ -1564,7 +1836,10 @@ function PANEL_FN(fields) {
     pageEl.hidden = false;
     syncTheme();
     syncNavVisualState(true);
-    if (savedPageScrollTop > 0) pageEl.scrollTop = savedPageScrollTop;
+    if (pageEl.__scroller && savedPageScrollTop > 0) {
+      pageEl.__scroller.scrollTop = savedPageScrollTop;
+      pageEl.__tabsSticky?.classList.toggle('is-stuck', savedPageScrollTop > 60);
+    }
     bridge('ready');
     return true;
   }
@@ -1593,25 +1868,63 @@ function PANEL_FN(fields) {
     }, true);
   }
 
+  function findGroupAnchorRow(listRoot, browserBtn) {
+    const children = Array.from(listRoot.children || []).filter((ch) => (
+      ch !== groupHdrEl && ch !== navWrapEl
+    ));
+    // Prefer right after Context Viewer's entire sidebar group (before 项目列表 / 未归属项目)
+    let lastCv = null;
+    for (const ch of children) {
+      const hasHsAttr = Array.from(ch.attributes || []).some((a) => a.name.startsWith('data-ag-hs-'));
+      if (hasHsAttr || ch.id === 'ag-cm-host-settings-group-header' || ch.querySelector?.('.ag-cm-host-nav-item')) {
+        lastCv = ch;
+      }
+    }
+    if (lastCv) return lastCv;
+
+    // Fallback if Context Viewer is not installed: after 跟随系统 → 环境
+    const credBtn = activeSidebar?.querySelector('[data-testid="settings-nav-item-Credentials"], #settings-nav-item-Credentials');
+    const fallbackBtn = credBtn || browserBtn || null;
+    if (fallbackBtn) {
+      let cur = fallbackBtn;
+      while (cur && cur.parentElement && cur.parentElement !== listRoot) {
+        cur = cur.parentElement;
+      }
+      if (cur && cur.parentElement === listRoot) return cur;
+    }
+    return null;
+  }
+
   function ensureNavButton(targets) {
     const { navList, browserBtn } = targets;
     let existing = navList.querySelector('#' + NAV_ID) || document.getElementById(NAV_ID);
-    if (existing && existing.__rhineCtrlToken === PANEL_VERSION) {
+    let existingHdr = navList.querySelector('[' + GROUP_HDR_ATTR + '="1"]') || document.querySelector('[' + GROUP_HDR_ATTR + '="1"]');
+    if (existing && existing.__rhineCtrlToken === PANEL_VERSION && existingHdr) {
       navBtnEl = existing;
       navWrapEl = existing.closest?.('[' + NAV_WRAP_ATTR + '="1"]') || existing;
+      groupHdrEl = existingHdr;
     } else {
-      document.querySelectorAll('#' + NAV_ID + ', [' + NAV_WRAP_ATTR + '="1"]').forEach((n) => {
+      document.querySelectorAll('#' + NAV_ID + ', [' + NAV_WRAP_ATTR + '="1"], [' + GROUP_HDR_ATTR + '="1"]').forEach((n) => {
         try { n.remove(); } catch {}
       });
       const sample = browserBtn || getAllSidebarButtons(navList)[0] || null;
       const baseClass = sanitizeBaseClass(sample);
-      const wrapCls = sample?.parentElement && sample.parentElement !== navList
-        ? String(sample.parentElement.className || 'relative group/nav-item mx-2').trim()
-        : 'relative group/nav-item mx-2';
 
-      const wrap = document.createElement('div');
-      wrap.className = wrapCls;
-      wrap.setAttribute(NAV_WRAP_ATTR, '1');
+      const hdr = document.createElement('div');
+      hdr.className = 'px-4 pb-0.5 pt-4';
+      hdr.setAttribute(GROUP_HDR_ATTR, '1');
+      hdr.setAttribute('role', 'presentation');
+      const h2 = document.createElement('h2');
+      h2.className = 'm-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground select-none';
+      h2.textContent = '扩展';
+      hdr.appendChild(h2);
+
+      const listWrap = document.createElement('div');
+      listWrap.className = 'flex flex-col gap-0.5';
+      listWrap.setAttribute(NAV_WRAP_ATTR, '1');
+
+      const itemWrap = document.createElement('div');
+      itemWrap.className = 'relative group/nav-item mx-2';
 
       const btn = document.createElement('button');
       btn.id = NAV_ID;
@@ -1624,12 +1937,33 @@ function PANEL_FN(fields) {
       btn.className = baseClass;
       btn.__rhineCtrlToken = PANEL_VERSION;
 
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const icon = document.createElementNS(svgNS, 'svg');
+      icon.setAttribute('class', 'ag-rhine-nav-icon');
+      icon.setAttribute('viewBox', '0 0 24 24');
+      icon.setAttribute('width', '16');
+      icon.setAttribute('height', '16');
+      icon.setAttribute('fill', 'none');
+      icon.setAttribute('stroke', 'currentColor');
+      icon.setAttribute('stroke-width', '1.6');
+      icon.setAttribute('stroke-linecap', 'round');
+      icon.setAttribute('stroke-linejoin', 'round');
+      icon.setAttribute('aria-hidden', 'true');
+      const p1 = document.createElementNS(svgNS, 'path');
+      p1.setAttribute('d', 'M12 2.5 20.2 7.25v9.5L12 21.5 3.8 16.75v-9.5L12 2.5Z');
+      const p2 = document.createElementNS(svgNS, 'path');
+      p2.setAttribute('d', 'M10.2 9.2 15.2 12l-5 2.8V9.2Z');
+      icon.appendChild(p1);
+      icon.appendChild(p2);
+
       const span = document.createElement('span');
       span.className = 'ag-rhine-nav-label';
       span.textContent = 'Rhine 启动动画';
+
+      btn.appendChild(icon);
       btn.appendChild(span);
 
-      // Bubble phase so ContextMeter's capture-phase nav switch handler runs cleanly before us!
+      // Bubble phase so Context Viewer's capture-phase nav switch handler runs cleanly before us!
       btn.addEventListener('click', (ev) => {
         if (disposed) return;
         ev.preventDefault();
@@ -1637,25 +1971,24 @@ function PANEL_FN(fields) {
         activate();
       });
 
-      wrap.appendChild(btn);
-      navWrapEl = wrap;
+      itemWrap.appendChild(btn);
+      listWrap.appendChild(itemWrap);
+      groupHdrEl = hdr;
+      navWrapEl = listWrap;
       navBtnEl = btn;
     }
 
-    // Desired position: right after the last ContextMeter nav item, or right after Browser
-    const cmItems = Array.from(navList.querySelectorAll('.ag-cm-host-nav-item') || []);
-    const lastCm = cmItems.length ? cmItems[cmItems.length - 1] : null;
-    const anchorBtn = lastCm || browserBtn || getAllSidebarButtons(navList)[0] || null;
-    let anchorRow = anchorBtn;
-    while (anchorRow && anchorRow.parentElement && anchorRow.parentElement !== navList) {
-      anchorRow = anchorRow.parentElement;
-    }
+    const anchorRow = findGroupAnchorRow(navList, browserBtn);
     if (anchorRow && anchorRow.parentElement === navList) {
-      if (navWrapEl.parentElement !== navList || navWrapEl.previousElementSibling !== anchorRow) {
-        navList.insertBefore(navWrapEl, anchorRow.nextSibling);
+      if (groupHdrEl.parentElement !== navList || groupHdrEl.previousElementSibling !== anchorRow) {
+        navList.insertBefore(groupHdrEl, anchorRow.nextSibling);
       }
-    } else if (navWrapEl.parentElement !== navList) {
-      navList.appendChild(navWrapEl);
+      if (navWrapEl.parentElement !== navList || navWrapEl.previousElementSibling !== groupHdrEl) {
+        navList.insertBefore(navWrapEl, groupHdrEl.nextSibling);
+      }
+    } else {
+      if (groupHdrEl.parentElement !== navList) navList.appendChild(groupHdrEl);
+      if (navWrapEl.parentElement !== navList) navList.appendChild(navWrapEl);
     }
     syncNavTypography(browserBtn);
   }
@@ -1730,6 +2063,7 @@ function PANEL_FN(fields) {
         version: PANEL_VERSION,
         nav: !!navBtnEl,
         navConnected: navBtnEl ? navBtnEl.isConnected : false,
+        groupHdrConnected: groupHdrEl ? groupHdrEl.isConnected : false,
         pageConnected: pageEl.isConnected,
         pageParentIsRightPane: !!(t && pageEl.parentElement === t.rightPane),
         hostSelected,
@@ -1781,7 +2115,9 @@ function PANEL_FN(fields) {
       disposed = true;
       try { observer.disconnect(); } catch {}
       clearTimeout(resetConfirmTimer);
+      clearTimeout(importConfirmTimer);
       deactivate({ skipRestoreScroll: true });
+      try { groupHdrEl?.remove(); } catch {}
       try { navWrapEl?.remove(); } catch {}
       try { pageEl?.remove(); } catch {}
       document.getElementById(STYLE_ID)?.remove();
